@@ -236,14 +236,14 @@ const FLASH_MAP = {
       note: { fr: "UV-K1 0x1DE000 + 2 Mio, gardée pour l’interopérabilité avec Sonic 4K.", en: "UV-K1 0x1DE000 + 2 MiB, kept for interoperability with Sonic 4K." },
     },
     {
-      id: "unused", range: [0x0A6000, 0x217FFF],
+      id: "unused", multiRange: true, range: [0x0A6000, 0x217FFF],
       title: { fr: "Zones non attribuées", en: "Unallocated areas" },
       rows: [
-        [0x0A6000, 0x1FFFFF, { fr: "Vide dans le dump stock, non utilisé", en: "Blank in the stock dump, not used" }],
+        [0x0A6000, 0x1FFFFF, { fr: "Vide dans le dump stock, non utilisé par F4HWN", en: "Blank in the stock dump, not used by F4HWN" }],
         [0x200000, 0x210FFF, { fr: "Libre", en: "Free" }],
         [0x212000, 0x217FFF, { fr: "Libre (miroir de 0x012000-0x017FFF de l’UV-K1)", en: "Free (mirror of UV-K1 0x012000-0x017FFF)" }],
       ],
-      note: { fr: "Environ 3,4 Mio restent libres sur la BY25Q32ES.", en: "About 3.4 MiB remain free on the BY25Q32ES." },
+      note: { fr: "Trois zones non contiguës, 1476 Kio au total (environ 1,44 Mio). Le reste du haut de la puce est réservé aux zones F4HWN même lorsqu’elles sont vides (slots multiboot, banks, apps et leur extension, assets, Sonic 4K) ; les trous vides de la zone stock (0x010000-0x0A5FFF) restent au firmware d’origine.", en: "Three non-contiguous areas, 1476 KiB in total (about 1.44 MiB). The rest of the upper half of the chip is reserved for F4HWN areas even when empty (multiboot slots, banks, apps and their expansion, assets, Sonic 4K); the blank holes of the stock area (0x010000-0x0A5FFF) stay with the factory firmware." },
     },
   ],
 };
@@ -446,7 +446,12 @@ function renderSections(language) {
     const heading = make("div", "panel-heading");
     const titleGroup = make("div", "");
     titleGroup.append(make("h3", "", text(section.title, language)));
-    heading.append(titleGroup, make("span", "panel-range", `${hex(section.range[0])}–${hex(section.range[1])}`));
+    // Non-contiguous sections (multiRange) show their area count and total
+    // size instead of a single start–end span.
+    const rangeLabel = section.multiRange
+      ? `${section.rows.length} ${language === "fr" ? "zones" : "areas"} · ${formatSize(section.rows.reduce((sum, [start, end]) => sum + rangeSize(start, end), 0), language)}`
+      : `${hex(section.range[0])}–${hex(section.range[1])}`;
+    heading.append(titleGroup, make("span", "panel-range", rangeLabel));
     panel.append(heading);
 
     if (section.slotSection) renderSlots(panel, language);
