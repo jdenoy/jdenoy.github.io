@@ -15,7 +15,7 @@ const K10 = 0x200000; // every F4HWN area above config bank 0 = UV-K1 address + 
 
 const FLASH_MAP = {
   meta: {
-    updated: "2026-12-01",
+    updated: "2026-12-02",
     flashSize: 0x400000,
     eraseSize: 0x1000,
     programSize: 0x100,
@@ -126,9 +126,13 @@ const FLASH_MAP = {
         [0x020000, 0x0200A7, { fr: "7 enregistrements squelch × 24 octets : paires (base, pas signé) pour RSSI ouverture/fermeture, bruit ouverture/fermeture, glitch fermeture/ouverture ; valeur au niveau n = base + (n-1) × pas", en: "7 squelch records × 24 bytes: (base, signed step) pairs for RSSI open/close, noise open/close, glitch close/open; value at level n = base + (n-1) × step" }],
         [0x0200A8, 0x020117, { fr: "Puissance TX : 7 bandes × 16 octets (bas/moyen/haut × 3 points DAC)", en: "TX power: 7 bands × 16 bytes (low/mid/high × 3 DAC points)" }],
         [0x020118, 0x020123, { fr: "Calibration batterie, 6 × u16", en: "Battery calibration, 6 × u16" }],
+        [0x020124, 0x020127, { fr: "Remplissage, vierge", en: "Padding, blank" }],
         [0x020128, 0x02013B, { fr: "Seuils VOX1, niveaux 0 à 9", en: "VOX1 thresholds, levels 0 to 9" }],
+        [0x02013C, 0x02013F, { fr: "Remplissage, vierge", en: "Padding, blank" }],
         [0x020140, 0x020153, { fr: "Seuils VOX0, niveaux 0 à 9", en: "VOX0 thresholds, levels 0 to 9" }],
+        [0x020154, 0x020157, { fr: "Remplissage, vierge", en: "Padding, blank" }],
         [0x020158, 0x02015C, { fr: "Gains micro", en: "Microphone gains" }],
+        [0x02015D, 0x02015F, { fr: "Remplissage, vierge", en: "Padding, blank" }],
         [0x020160, 0x020167, { fr: "Correction quartz, gains volume et DAC", en: "Crystal correction, volume and DAC gains" }],
         [0x020168, 0x020FFF, { fr: "Reste du secteur (données jusqu’à 0x0201FF, puis vide)", en: "Remainder of the sector (data up to 0x0201FF, then blank)" }],
       ],
@@ -139,14 +143,25 @@ const FLASH_MAP = {
       title: { fr: "Données du firmware stock Quansheng (v8.02.15), non utilisées par F4HWN", en: "Stock Quansheng firmware data (v8.02.15), not used by F4HWN" },
       rows: [
         [0x010000, 0x01037F, { fr: "14 VFO (7 bandes × A/B), enregistrements de 64 octets", en: "14 VFOs (7 bands × A/B), 64-byte records" }],
-        [0x011000, 0x0113E6, { fr: "Drapeaux des 999 canaux (index de bande)", en: "Flags of the 999 channels (band index)" }],
+        [0x010380, 0x010FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
+        [0x011000, 0x0113E6, { fr: "Drapeaux des 999 canaux (index de bande, 0xFF = vide)", en: "Flags of the 999 channels (band index, 0xFF = empty)" }],
+        [0x0113E7, 0x0113ED, { fr: "Drapeaux des 7 VFO (00 à 06)", en: "Flags of the 7 VFOs (00 to 06)" }],
+        [0x0113EE, 0x011FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x012000, 0x012FFF, { fr: "Préréglages du récepteur broadcast (FM/LW/MW/SW)", en: "Broadcast-receiver presets (FM/LW/MW/SW)" }],
         [0x013000, 0x014FFF, { fr: "Paramètres généraux 1 et 2", en: "General settings 1 and 2" }],
+        [0x015000, 0x01500F, { fr: "2 enregistrements de 8 octets contenant des numéros de canaux (1004, 1005, 1012) : index d’affichage probables (observé)", en: "2 records of 8 bytes holding channel numbers (1004, 1005, 1012): probably display indexes (observed)" }],
+        [0x015010, 0x015FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x016000, 0x016FFF, { fr: "Listes de scan (32)", en: "Scan lists (32)" }],
+        [0x017000, 0x018FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x019000, 0x01BFFF, { fr: "Blocs de paramètres, contacts DTMF / 5 tons", en: "Parameter blocks, DTMF / 5-tone contacts" }],
+        [0x01C000, 0x01DFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x01E000, 0x01EFFF, { fr: "Configuration APRS", en: "APRS configuration" }],
+        [0x01F000, 0x01FFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
+        [0x020000, 0x020FFF, { fr: "Calibration usine (détaillée dans sa section)", en: "Factory calibration (detailed in its own section)" }],
+        [0x021000, 0x021FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x022000, 0x02DFFF, { fr: "Données et messages APRS reçus", en: "Received APRS data and messages" }],
         [0x02E000, 0x031FFF, { fr: "Messages APRS prédéfinis", en: "Predefined APRS messages" }],
+        [0x032000, 0x04FFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
         [0x050000, 0x0A5FFF, { fr: "Ressources d’affichage : table pinyin, glyphes latins et chinois", en: "Display resources: pinyin table, Latin and Chinese glyphs" }],
       ],
       note: { fr: "Laissées intactes pour un retour propre au firmware d’usine. Sur la carte UV-K1, cette plage porte la calibration (0x010000), le logo, le journal et les slots multiboot : un build UV-K1 écrase donc la calibration usine du K10.", en: "Left intact for a clean return to the factory firmware. On the UV-K1 map this range holds the calibration (0x010000), the logo, the log and the multiboot slots: a UV-K1 build therefore overwrites the K10 factory calibration." },
@@ -322,6 +337,20 @@ function validateFlashMap() {
   if (expectedStart !== FLASH_MAP.meta.flashSize) {
     throw new Error(`Overview covers ${hex(expectedStart)} bytes instead of ${hex(FLASH_MAP.meta.flashSize)}`);
   }
+  // UV-K10 Pro: the detail tables must describe every byte as well (numeric
+  // rows, plus the slot section whose rows are slot-relative).
+  const covered = [];
+  for (const section of FLASH_MAP.sections) {
+    if (section.slotSection) covered.push(section.range);
+    for (const [start, end] of section.rows) if (typeof start === "number") covered.push([start, end]);
+  }
+  covered.sort((a, b) => a[0] - b[0]);
+  let next = 0;
+  for (const [start, end] of covered) {
+    if (start > next) throw new Error(`Detail tables do not describe ${hex(next)}–${hex(start - 1)}`);
+    next = Math.max(next, end + 1);
+  }
+  if (next !== FLASH_MAP.meta.flashSize) throw new Error(`Detail tables stop at ${hex(next)}`);
 }
 
 function renderOverview(language) {
