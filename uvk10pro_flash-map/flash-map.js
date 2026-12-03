@@ -1,75 +1,66 @@
 "use strict";
 
 /*
- * F4HWN external-flash map, UV-K10 Pro port (BY25Q32ES, 4 MiB).
+ * F4HWN external-flash map.
  *
- * Based on the F4HWN flash map by Armel FAUVEAU (armel/armel.github.io,
- * flash-map/), adapted by Johan Denoyer (F4WAT) for the UV-K10 Pro port.
- *
- * Maintenance rule: physical ranges are inclusive. Update FLASH_MAP.meta.updated,
+ * Maintenance rule: physical ranges are inclusive. Update the selected map's
+ * meta.updated value,
  * the constants/ranges below, and the bilingual labels together. The UI, sizes,
  * slot boundaries and overview proportions are generated from this data.
  */
 
-const K10 = 0x200000; // every F4HWN area above config bank 0 = UV-K1 address + 2 MiB
-
-const FLASH_MAP = {
+const FLASH_MAP_K1 = {
   meta: {
     updated: "2026-12-02",
-    flashSize: 0x400000,
+    flashSize: 0x200000,
     eraseSize: 0x1000,
     programSize: 0x100,
+    ticks: [0x000000, 0x080000, 0x100000, 0x180000, 0x1FFFFF],
   },
   multiboot: {
-    slotBase: 0x020000 + K10,
+    slotBase: 0x020000,
     slotStride: 0x020000,
     slotCount: 5,
     imageOffset: 0x001000,
     maxImageSize: 0x01D800,
     headerSize: 64,
-    internalDestination: 0x08002000,
+    internalDestination: 0x08002800,
   },
   overview: [
     { id: "profile-0", start: 0x000000, end: 0x00FFFF, kind: "profile", target: "radio-data", short: { fr: "PM", en: "PM" } },
-    { id: "stock-low", start: 0x010000, end: 0x01FFFF, kind: "stock", target: "stock-data", short: { fr: "Stock", en: "Stock" } },
-    { id: "calibration", start: 0x020000, end: 0x020FFF, kind: "cal", target: "calibration", short: { fr: "Cal", en: "Cal" } },
-    { id: "stock-aprs", start: 0x021000, end: 0x04FFFF, kind: "stock", target: "stock-data", short: { fr: "Stock APRS", en: "Stock APRS" } },
-    { id: "stock-res", start: 0x050000, end: 0x0A5FFF, kind: "stock", target: "stock-data", short: { fr: "Polices stock", en: "Stock fonts" } },
-    { id: "stock-free", start: 0x0A6000, end: 0x1FFFFF, kind: "free", target: "unused", short: { fr: "Vide (stock)", en: "Empty (stock)" } },
-    { id: "gap-k10-a", start: 0x200000, end: 0x210FFF, kind: "free", target: "unused", short: { fr: "Libre", en: "Free" } },
-    { id: "logo", start: 0x211000, end: 0x211FFF, kind: "shared", target: "logo", short: { fr: "Logo", en: "Logo" } },
-    { id: "gap-k10-b", start: 0x212000, end: 0x217FFF, kind: "free", target: "unused", short: { fr: "Libre", en: "Free" } },
-    { id: "log", start: 0x218000, end: 0x21FFFF, kind: "log", target: "rxtx-log", short: { fr: "Log", en: "Log" } },
-    { id: "slot-0", start: 0x220000, end: 0x23FFFF, kind: "slot", target: "slots", short: { fr: "SM", en: "SM" } },
-    { id: "slot-1", start: 0x240000, end: 0x25FFFF, kind: "slot", target: "slots", short: { fr: "S1", en: "S1" } },
-    { id: "slot-2", start: 0x260000, end: 0x27FFFF, kind: "slot", target: "slots", short: { fr: "S2", en: "S2" } },
-    { id: "slot-3", start: 0x280000, end: 0x29FFFF, kind: "slot", target: "slots", short: { fr: "S3", en: "S3" } },
-    { id: "slot-4", start: 0x2A0000, end: 0x2BFFFF, kind: "slot", target: "slots", short: { fr: "S4", en: "S4" } },
-    { id: "profile-1", start: 0x2C0000, end: 0x2CFFFF, kind: "profile", target: "profiles", short: { fr: "P1", en: "P1" } },
-    { id: "profile-2", start: 0x2D0000, end: 0x2DFFFF, kind: "profile", target: "profiles", short: { fr: "P2", en: "P2" } },
-    { id: "profile-3", start: 0x2E0000, end: 0x2EFFFF, kind: "profile", target: "profiles", short: { fr: "P3", en: "P3" } },
-    { id: "profile-4", start: 0x2F0000, end: 0x2FFFFF, kind: "profile", target: "profiles", short: { fr: "P4", en: "P4" } },
-    { id: "mb-state", start: 0x300000, end: 0x301FFF, kind: "shared", target: "profiles", short: { fr: "États A/B", en: "States A/B" } },
-    { id: "apps", start: 0x302000, end: 0x381FFF, kind: "apps", target: "apps", short: { fr: "Apps 1-64", en: "Apps 1-64" } },
-    { id: "apps-reserve", start: 0x382000, end: 0x3C9FFF, kind: "apps-reserve", target: "apps", short: { fr: "Extension Apps", en: "App expansion" } },
-    { id: "fw-assets", start: 0x3CA000, end: 0x3DDFFF, kind: "assets", target: "fw-assets", short: { fr: "Assets FW", en: "FW assets" } },
-    { id: "sonic-4k", start: 0x3DE000, end: 0x3FFFFF, kind: "sonic", target: "sonic-4k", short: { fr: "Sonic 4K", en: "Sonic 4K" } },
+    { id: "cal-logo", start: 0x010000, end: 0x011FFF, kind: "shared", target: "calibration-logo", short: { fr: "Cal/Logo", en: "Cal/Logo" } },
+    { id: "gap-low", start: 0x012000, end: 0x017FFF, kind: "free", target: "unused", short: { fr: "Libre", en: "Free" } },
+    { id: "log", start: 0x018000, end: 0x01FFFF, kind: "log", target: "rxtx-log", short: { fr: "Log", en: "Log" } },
+    { id: "slot-0", start: 0x020000, end: 0x03FFFF, kind: "slot", target: "slots", short: { fr: "SM", en: "SM" } },
+    { id: "slot-1", start: 0x040000, end: 0x05FFFF, kind: "slot", target: "slots", short: { fr: "S1", en: "S1" } },
+    { id: "slot-2", start: 0x060000, end: 0x07FFFF, kind: "slot", target: "slots", short: { fr: "S2", en: "S2" } },
+    { id: "slot-3", start: 0x080000, end: 0x09FFFF, kind: "slot", target: "slots", short: { fr: "S3", en: "S3" } },
+    { id: "slot-4", start: 0x0A0000, end: 0x0BFFFF, kind: "slot", target: "slots", short: { fr: "S4", en: "S4" } },
+    { id: "profile-1", start: 0x0C0000, end: 0x0CFFFF, kind: "profile", target: "profiles", short: { fr: "P1", en: "P1" } },
+    { id: "profile-2", start: 0x0D0000, end: 0x0DFFFF, kind: "profile", target: "profiles", short: { fr: "P2", en: "P2" } },
+    { id: "profile-3", start: 0x0E0000, end: 0x0EFFFF, kind: "profile", target: "profiles", short: { fr: "P3", en: "P3" } },
+    { id: "profile-4", start: 0x0F0000, end: 0x0FFFFF, kind: "profile", target: "profiles", short: { fr: "P4", en: "P4" } },
+    { id: "mb-state", start: 0x100000, end: 0x101FFF, kind: "shared", target: "profiles", short: { fr: "États A/B", en: "States A/B" } },
+    { id: "apps", start: 0x102000, end: 0x181FFF, kind: "apps", target: "apps", short: { fr: "Apps 1–64", en: "Apps 1–64" } },
+    { id: "apps-reserve", start: 0x182000, end: 0x1C9FFF, kind: "apps-reserve", target: "apps", short: { fr: "Extension Apps", en: "App expansion" } },
+    { id: "fw-assets", start: 0x1CA000, end: 0x1DDFFF, kind: "assets", target: "fw-assets", short: { fr: "Assets FW", en: "FW assets" } },
+    { id: "sonic-4k", start: 0x1DE000, end: 0x1FFFFF, kind: "sonic", target: "sonic-4k", short: { fr: "Sonic 4K", en: "Sonic 4K" } },
   ],
   sections: [
     {
       id: "radio-data", wide: true, range: [0x000000, 0x00FFFF],
-      title: { fr: "Profil Main : canaux et paramètres", en: "Profile Main: channels and settings" },
+      title: { fr: "Profil Main — canaux & paramètres", en: "Profile Main — channels & settings" },
       rows: [
         [0x000000, 0x003FFF, { fr: "1024 canaux mémoire × 16 octets", en: "1024 memory channels × 16 bytes" }],
         [0x004000, 0x007FFF, { fr: "Noms des 1024 canaux × 16 octets ; 10 caractères utilisés", en: "1024 channel names × 16 bytes; 10 characters used" }],
         [0x008000, 0x00880D, { fr: "Attributs de 1024 canaux + 7 VFO × 2 octets : bande, compander, listes de scan…", en: "Attributes for 1024 channels + 7 VFOs × 2 bytes: band, compander, scan lists…" }],
         [0x00880E, 0x00886D, { fr: "Noms des 24 listes de scan × 4 caractères", en: "Names of 24 scan lists × 4 characters" }],
-        [0x00886E, 0x008FFF, { fr: "Non attribué", en: "Unallocated" }],
+        [0x00886E, 0x008FFF, { fr: "Non attribué dans le mapping actuel", en: "Unallocated in the current mapping" }],
         [0x009000, 0x0090DF, { fr: "7 bandes × 2 VFO × 16 octets", en: "7 bands × 2 VFOs × 16 bytes" }],
-        [0x0090E0, 0x0090E8, { fr: "Configuration Fox Hunt / Beacon", en: "Fox Hunt / Beacon configuration" }],
-        [0x0090E9, 0x009FFF, { fr: "Non attribué", en: "Unallocated" }],
-        [0x00A000, 0x00A181, { fr: "Paramètres F4HWN détaillés ci-dessous", en: "F4HWN settings detailed below" }],
-        [0x00A182, 0x00FFFF, { fr: "Non attribué / réserve", en: "Unallocated / reserved" }],
+        [0x0090E0, 0x0090E6, { fr: "Configuration Fox Hunt", en: "Fox Hunt configuration" }],
+        [0x0090E7, 0x009FFF, { fr: "Non attribué", en: "Unallocated" }],
+        [0x00A000, 0x00A16F, { fr: "Paramètres F4HWN détaillés ci-dessous", en: "F4HWN settings detailed below" }],
+        [0x00A170, 0x00FFFF, { fr: "Non attribué / réserve", en: "Unallocated / reserved" }],
       ],
       record: [
         ["+00…03", { fr: "Fréquence RX", en: "RX frequency" }],
@@ -82,7 +73,7 @@ const FLASH_MAP = {
         ["+0D…0F", { fr: "DTMF / pas / réserve", en: "DTMF / step / reserved" }],
       ],
       recordTitle: { fr: "Structure d’un canal mémoire (16 octets)", en: "Memory-channel record layout (16 bytes)" },
-      note: { fr: "Même disposition que sur l’UV-K1 et à la même adresse : sur le K10 elle recouvre les canaux du codeplug stock (réécrits au premier démarrage F4HWN). Les profils 1 à 4 en sont des copies (0x2C0000+).", en: "Same layout as on the UV-K1, at the same address: on the K10 it overlays the stock codeplug channels (rewritten on the first F4HWN boot). Profiles 1 to 4 are copies of it (0x2C0000+)." },
+      note: { fr: "Même structure pour tous les profils ; les profils 1 à 3 en sont des copies (0x0A0000+). La calibration et le logo restent partagés.", en: "Same layout for every profile; profiles 1 to 3 are copies of it (0x0A0000+). Calibration and logo stay shared." },
     },
     {
       id: "settings", range: [0x00A000, 0x00AFFF],
@@ -102,163 +93,139 @@ const FLASH_MAP = {
         [0x00A148, 0x00A14F, { fr: "Réglages Spectrum", en: "Spectrum settings" }],
         [0x00A150, 0x00A157, { fr: "Restrictions TX, DTMF live, batterie, barre micro, rétroéclairage RX/TX", en: "TX restrictions, live DTMF, battery, microphone bar, RX/TX backlight" }],
         [0x00A158, 0x00A15F, { fr: "Options de build et paramètres spécifiques F4HWN", en: "Build options and F4HWN-specific settings" }],
-        [0x00A160, 0x00A16F, { fr: "Chaîne de version du firmware (détection du premier démarrage)", en: "Firmware version string (first-boot detection)" }],
-        [0x00A170, 0x00A177, { fr: "Listes de scan mixtes", en: "Mixed scan lists" }],
-        [0x00A178, 0x00A17F, { fr: "Réservé", en: "Reserved" }],
-        [0x00A180, 0x00A181, { fr: "UV-K10 Pro : actions du bouton bleu (F3Shrt / F3Long)", en: "UV-K10 Pro: blue side key actions (F3Shrt / F3Long)" }],
+        [0x00A160, 0x00A16F, { fr: "Chaîne de version du firmware", en: "Firmware version string" }],
       ],
-      note: { fr: "Le reste du secteur 0x00A000 est réservé. Octet 0x00A004 : sur le K10, un octet effacé (SET_KEY hors plage) n’est plus lu comme un verrou RescueOps.", en: "The remainder of sector 0x00A000 is reserved. Byte 0x00A004: on the K10, an erased byte (SET_KEY out of range) is no longer read as a RescueOps lock." },
+      note: { fr: "Le reste du secteur 0x00A000 est actuellement réservé.", en: "The remainder of sector 0x00A000 is currently reserved." },
     },
     {
-      id: "logo", range: [0x211000, 0x211FFF],
-      title: { fr: "Logo de démarrage", en: "Boot logo" },
+      id: "calibration-logo", range: [0x010000, 0x011FFF],
+      title: { fr: "Calibration et logo", en: "Calibration and logo" },
       rows: [
-        [0x211000, 0x211007, { fr: "En-tête du logo, réservé", en: "Reserved logo header" }],
-        [0x211008, 0x211407, { fr: "Bitmap 128 × 64 monochrome au format ST7565", en: "128 × 64 monochrome bitmap in ST7565 format" }],
-        [0x211408, 0x211FFF, { fr: "Reste du secteur, réservé", en: "Remainder of the sector, reserved" }],
+        [0x010000, 0x0100BF, { fr: "Tables de squelch UHF et VHF", en: "UHF and VHF squelch tables" }],
+        [0x0100C0, 0x0100CF, { fr: "Calibration RSSI", en: "RSSI calibration" }],
+        [0x0100D0, 0x01013F, { fr: "Calibration de puissance TX : 7 bandes × 16 octets (low/mid/high + réserve)", en: "TX power calibration: 7 bands × 16 bytes (low/mid/high + spare)" }],
+        [0x010140, 0x01014B, { fr: "Calibration batterie", en: "Battery calibration" }],
+        [0x010150, 0x010163, { fr: "Seuils VOX1, niveaux 0 à 9", en: "VOX1 thresholds, levels 0 to 9" }],
+        [0x010168, 0x01017B, { fr: "Seuils VOX0, niveaux 0 à 9", en: "VOX0 thresholds, levels 0 to 9" }],
+        [0x010188, 0x01018F, { fr: "Correction quartz, valeurs BK4819, gains volume et DAC", en: "Crystal correction, BK4819 values, volume and DAC gains" }],
+        [0x011000, 0x011007, { fr: "En-tête du logo, réservé", en: "Reserved logo header" }],
+        [0x011008, 0x011407, { fr: "Bitmap 128 × 64 monochrome au format ST7565", en: "128 × 64 monochrome bitmap in ST7565 format" }],
+        [0x011408, 0x011FFF, { fr: "Reste du secteur logo, réservé", en: "Remainder of the logo sector, reserved" }],
       ],
-      note: { fr: "UV-K1 0x011000 + 2 Mio. Écrit par UV Studio via la fenêtre EEPROM 0xC000.", en: "UV-K1 0x011000 + 2 MiB. Written by UV Studio through the EEPROM window 0xC000." },
+      note: { fr: "Fenêtre de calibration réservée : 0x010000–0x0101FF (512 octets). Le logo actuel occupe le secteur 0x011000.", en: "Reserved calibration window: 0x010000–0x0101FF (512 bytes). The current logo occupies sector 0x011000." },
     },
     {
-      id: "calibration", wide: true, range: [0x020000, 0x020FFF],
-      title: { fr: "Calibration usine (stock, lecture seule)", en: "Factory calibration (stock, read only)" },
-      rows: [
-        [0x020000, 0x0200A7, { fr: "7 enregistrements squelch × 24 octets : paires (base, pas signé) pour RSSI ouverture/fermeture, bruit ouverture/fermeture, glitch fermeture/ouverture ; valeur au niveau n = base + (n-1) × pas", en: "7 squelch records × 24 bytes: (base, signed step) pairs for RSSI open/close, noise open/close, glitch close/open; value at level n = base + (n-1) × step" }],
-        [0x0200A8, 0x020117, { fr: "Puissance TX : 7 bandes × 16 octets (bas/moyen/haut × 3 points DAC)", en: "TX power: 7 bands × 16 bytes (low/mid/high × 3 DAC points)" }],
-        [0x020118, 0x020123, { fr: "Calibration batterie, 6 × u16", en: "Battery calibration, 6 × u16" }],
-        [0x020124, 0x020127, { fr: "Remplissage, vierge", en: "Padding, blank" }],
-        [0x020128, 0x02013B, { fr: "Seuils VOX1, niveaux 0 à 9", en: "VOX1 thresholds, levels 0 to 9" }],
-        [0x02013C, 0x02013F, { fr: "Remplissage, vierge", en: "Padding, blank" }],
-        [0x020140, 0x020153, { fr: "Seuils VOX0, niveaux 0 à 9", en: "VOX0 thresholds, levels 0 to 9" }],
-        [0x020154, 0x020157, { fr: "Remplissage, vierge", en: "Padding, blank" }],
-        [0x020158, 0x02015C, { fr: "Gains micro", en: "Microphone gains" }],
-        [0x02015D, 0x02015F, { fr: "Remplissage, vierge", en: "Padding, blank" }],
-        [0x020160, 0x020167, { fr: "Correction quartz, gains volume et DAC", en: "Crystal correction, volume and DAC gains" }],
-        [0x020168, 0x020FFF, { fr: "Reste du secteur (données jusqu’à 0x0201FF, puis vide)", en: "Remainder of the sector (data up to 0x0201FF, then blank)" }],
-      ],
-      note: { fr: "Propre à chaque radio. À partir de 0x0200A8, c’est exactement la disposition UV-K5 0x1ED0…0x1F8F, décalée. Le pilote SPI F4HWN K10 refuse tout effacement/écriture de ce secteur (multiboot compris) ; UV Studio K10 Pro en sauvegarde les 512 premiers octets (fenêtre EEPROM 0xB000), la restauration est désactivée.", en: "Device-specific. From 0x0200A8 on it is exactly the UV-K5 0x1ED0…0x1F8F layout, shifted. The F4HWN K10 SPI driver refuses any erase/program of this sector (multiboot included); UV Studio K10 Pro backs up its first 512 bytes (EEPROM window 0xB000), restore is disabled." },
-    },
-    {
-      id: "stock-data", wide: true, range: [0x010000, 0x0A5FFF],
-      title: { fr: "Données du firmware stock Quansheng (v8.02.15), non utilisées par F4HWN", en: "Stock Quansheng firmware data (v8.02.15), not used by F4HWN" },
-      rows: [
-        [0x010000, 0x01037F, { fr: "14 VFO (7 bandes × A/B), enregistrements de 64 octets", en: "14 VFOs (7 bands × A/B), 64-byte records" }],
-        [0x010380, 0x010FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x011000, 0x0113E6, { fr: "Drapeaux des 999 canaux (index de bande, 0xFF = vide)", en: "Flags of the 999 channels (band index, 0xFF = empty)" }],
-        [0x0113E7, 0x0113ED, { fr: "Drapeaux des 7 VFO (00 à 06)", en: "Flags of the 7 VFOs (00 to 06)" }],
-        [0x0113EE, 0x011FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x012000, 0x012FFF, { fr: "Préréglages du récepteur broadcast (FM/LW/MW/SW)", en: "Broadcast-receiver presets (FM/LW/MW/SW)" }],
-        [0x013000, 0x014FFF, { fr: "Paramètres généraux 1 et 2", en: "General settings 1 and 2" }],
-        [0x015000, 0x01500F, { fr: "2 enregistrements de 8 octets contenant des numéros de canaux (1004, 1005, 1012) : index d’affichage probables (observé)", en: "2 records of 8 bytes holding channel numbers (1004, 1005, 1012): probably display indexes (observed)" }],
-        [0x015010, 0x015FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x016000, 0x016FFF, { fr: "Listes de scan (32)", en: "Scan lists (32)" }],
-        [0x017000, 0x018FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x019000, 0x01BFFF, { fr: "Blocs de paramètres, contacts DTMF / 5 tons", en: "Parameter blocks, DTMF / 5-tone contacts" }],
-        [0x01C000, 0x01DFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x01E000, 0x01EFFF, { fr: "Configuration APRS", en: "APRS configuration" }],
-        [0x01F000, 0x01FFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x020000, 0x020FFF, { fr: "Calibration usine (détaillée dans sa section)", en: "Factory calibration (detailed in its own section)" }],
-        [0x021000, 0x021FFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x022000, 0x02DFFF, { fr: "Données et messages APRS reçus", en: "Received APRS data and messages" }],
-        [0x02E000, 0x031FFF, { fr: "Messages APRS prédéfinis", en: "Predefined APRS messages" }],
-        [0x032000, 0x04FFFF, { fr: "Vide dans le dump stock", en: "Blank in the stock dump" }],
-        [0x050000, 0x0A5FFF, { fr: "Ressources d’affichage : table pinyin, glyphes latins et chinois", en: "Display resources: pinyin table, Latin and Chinese glyphs" }],
-      ],
-      note: { fr: "Laissées intactes pour un retour propre au firmware d’usine. Sur la carte UV-K1, cette plage porte la calibration (0x010000), le logo, le journal et les slots multiboot : un build UV-K1 écrase donc la calibration usine du K10.", en: "Left intact for a clean return to the factory firmware. On the UV-K1 map this range holds the calibration (0x010000), the logo, the log and the multiboot slots: a UV-K1 build therefore overwrites the K10 factory calibration." },
-    },
-    {
-      id: "slots", wide: true, range: [0x220000, 0x2BFFFF],
+      id: "slots", wide: true, range: [0x020000, 0x0BFFFF],
       title: { fr: "Slots firmware multiboot", en: "Multiboot firmware slots" },
       slotSection: true,
       rows: [
         ["slot + 0x0000", "0x003F", { fr: "En-tête FMB1 de 64 octets : magic, version, flags, taille, CRC32, nom et version", en: "64-byte FMB1 header: magic, version, flags, size, CRC32, name and version" }],
-        ["slot + 0x1000", "0x1E7FF", { fr: "Image binaire, 118 Kio maximum, destinée à la Flash interne 0x08002000", en: "Binary image, up to 118 KiB, targeting internal Flash at 0x08002000" }],
+        ["slot + 0x1000", "0x1E7FF", { fr: "Image binaire, 118 Kio maximum, destinée à la Flash interne 0x08002800", en: "Binary image, up to 118 KiB, targeting internal Flash at 0x08002800" }],
         ["slot + 0x1E800", "0x1FFFF", { fr: "Marge de 6 Kio après l’image maximale", en: "6 KiB spare area after the maximum image" }],
       ],
-      note: { fr: "UV-K1 0x020000 + 2 Mio : sur le K10, l’adresse UV-K1 du slot 0 est celle de la calibration usine. Slot 0 = backup du firmware « Main » ; slots 1-4 gérés depuis UV Studio.", en: "UV-K1 0x020000 + 2 MiB: on the K10 the UV-K1 address of slot 0 is the factory calibration. Slot 0 = backup of the “Main” firmware; slots 1-4 are managed from UV Studio." },
+      note: { fr: "Slot 0 = backup du firmware « Main », écrit par le firmware (auto-sauvegarde au 1er boot après un flash normal) et protégé en écriture ; slots 1-4 gérés depuis UV Studio.", en: "Slot 0 = backup of the “Main” firmware, written by the firmware (self-backup on the first boot after a normal flash) and write-protected; slots 1-4 are managed from UV Studio." },
     },
     {
-      id: "rxtx-log", range: [0x218000, 0x21FFFF],
+      id: "rxtx-log", range: [0x018000, 0x01FFFF],
       title: { fr: "Journal RX/TX", en: "RX/TX log" },
       rows: [
-        [0x218000, 0x21FFFF, { fr: "Journal circulaire RX/TX : 1024 entrées × 32 octets", en: "Circular RX/TX log: 1024 entries × 32 bytes" }],
+        [0x018000, 0x01FFFF, { fr: "Journal circulaire RX/TX : 1024 entrées × 32 octets", en: "Circular RX/TX log: 1024 entries × 32 bytes" }],
       ],
-      note: { fr: "UV-K1 0x018000 + 2 Mio.", en: "UV-K1 0x018000 + 2 MiB." },
+      note: { fr: "Depuis les versions strictement supérieures à v6.1.0, le journal est placé juste avant le slot Main afin de préserver une réserve Apps continue. Les versions v6.1.0 et antérieures utilisent 0x1E0000–0x1E7FFF.", en: "Firmware versions strictly newer than v6.1.0 place the log immediately before the Main slot to preserve a contiguous app reserve. Versions v6.1.0 and earlier use 0x1E0000–0x1E7FFF." },
     },
     {
-      id: "profiles", range: [0x2C0000, 0x301FFF],
-      title: { fr: "Banks de config : profils 1 à 4", en: "Config banks: profiles 1 to 4" },
+      id: "profiles", range: [0x0C0000, 0x101FFF],
+      title: { fr: "Banks de config — profils 1 à 4", en: "Config banks — profiles 1 to 4" },
       rows: [
-        [0x2C0000, 0x2CFFFF, { fr: "Profil 1 : copie privée des canaux et paramètres (64 Kio ; ~44 Kio utilisés)", en: "Profile 1: private copy of channels and settings (64 KiB; ~44 KiB used)" }],
-        [0x2D0000, 0x2DFFFF, { fr: "Profil 2 : canaux et paramètres", en: "Profile 2: channels and settings" }],
-        [0x2E0000, 0x2EFFFF, { fr: "Profil 3 : canaux et paramètres", en: "Profile 3: channels and settings" }],
-        [0x2F0000, 0x2FFFFF, { fr: "Profil 4 : canaux et paramètres", en: "Profile 4: channels and settings" }],
-        [0x300000, 0x300FFF, { fr: "Marqueur multiboot A « FMP3 » (24 octets) : génération, identité du firmware, slot et bank actifs, CRC32", en: "Multiboot marker A “FMP3” (24 bytes): generation, firmware identity, active slot and bank, CRC32" }],
-        [0x301000, 0x301FFF, { fr: "Marqueur multiboot B : même format, écrit en alternance avec A", en: "Multiboot marker B: same format, written alternately with A" }],
+        [0x0C0000, 0x0CFFFF, { fr: "Profil 1 : copie privée des canaux et paramètres (64 Kio ; empreinte réelle ~44 Kio)", en: "Profile 1: private copy of channels and settings (64 KiB; ~44 KiB used)" }],
+        [0x0D0000, 0x0DFFFF, { fr: "Profil 2 : canaux et paramètres", en: "Profile 2: channels and settings" }],
+        [0x0E0000, 0x0EFFFF, { fr: "Profil 3 : canaux et paramètres", en: "Profile 3: channels and settings" }],
+        [0x0F0000, 0x0FFFFF, { fr: "Profil 4 : canaux et paramètres", en: "Profile 4: channels and settings" }],
+        [0x100000, 0x100FFF, { fr: "Marqueur multiboot A « FMP3 » (24 octets) : génération, identité attendue du firmware (taille + CRC32), slot firmware et bank de config actifs, CRC32", en: "Multiboot marker A “FMP3” (24 bytes): generation, expected firmware identity (size + CRC32), active firmware slot and config bank, CRC32" }],
+        [0x101000, 0x101FFF, { fr: "Marqueur multiboot B : même format, écrit en alternance avec A ; le plus récent valide fait foi", en: "Multiboot marker B: same format, written alternately with A; the newest valid one wins" }],
       ],
-      note: { fr: "UV-K1 0x0C0000 / 0x100000 + 2 Mio. Le profil 0 reste en 0x000000. Frontière du banking : tout accès < 0x010000 est redirigé dans la bank active.", en: "UV-K1 0x0C0000 / 0x100000 + 2 MiB. Profile 0 stays at 0x000000. Banking boundary: every access below 0x010000 is redirected into the active bank." },
+      note: { fr: "Le profil 0 réutilise la zone historique 0x000000 (aucune migration). Chaque slot est lié à son profil (slot 0 → profil 0, « Main »). La calibration reste partagée. Frontière du banking : tout accès physique < 0x010000 est redirigé dans la bank active. Un nouveau marqueur est vérifié dans le secteur inactif avant de remplacer l’ancien : une coupure laisse toujours un marqueur valide.", en: "Profile 0 reuses the historical region at 0x000000 (no migration). Each slot is bound to its profile (slot 0 → profile 0, “Main”). Calibration stays shared. Banking boundary: every physical access below 0x010000 is redirected into the active bank. A new marker is verified in the inactive sector before it supersedes the old one: a power loss always leaves a valid marker." },
     },
     {
-      id: "apps", range: [0x302000, 0x3C9FFF],
+      id: "apps", range: [0x102000, 0x1C9FFF],
       title: { fr: "Apps Overlay et réserve d’extension", en: "Overlay apps and expansion reserve" },
       rows: [
-        [0x302000, 0x381FFF, { fr: "64 slots de 8 Kio", en: "64 slots of 8 KiB" }],
-        [0x382000, 0x3C9FFF, { fr: "Réserve contiguë pour 36 slots supplémentaires", en: "Contiguous reserve for 36 additional slots" }],
-        ["slot + 0x0000", "0x003F", { fr: "En-tête FAP1 de 64 octets", en: "64-byte FAP1 header" }],
-        ["slot + 0x0040", "0x00FF", { fr: "Config de l’app et nom du propriétaire", en: "App config and owner name" }],
-        ["slot + 0x0100", "0x0FFF", { fr: "Assets de l’app (3840 octets max)", en: "App assets (up to 3840 bytes)" }],
-        ["slot + 0x1000", "0x1FFF", { fr: "Secteur code de 4 Kio, copié dans l’overlay RAM", en: "4 KiB code sector, copied into the RAM overlay" }],
+        [0x102000, 0x181FFF, { fr: "64 slots exposés par la v7", en: "64 slots exposed by v7" }],
+        [0x182000, 0x1C9FFF, { fr: "Réserve contiguë pour 36 slots supplémentaires", en: "Contiguous reserve for 36 additional slots" }],
+        ["slot + 0x0000", "0x003F", { fr: "En-tête FAP1 de 64 octets : magic, versions hdr/ABI, taille code, CRC32, offset d’entrée, flags, nom, version, VMA de link", en: "64-byte FAP1 header: magic, hdr/ABI versions, code size, CRC32, entry offset, flags, name, version, link VMA" }],
+        ["slot + 0x0040", "0x004F", { fr: "Config de l’app (16 octets max), préservée entre lancements et écrite par le firmware à la sortie", en: "App config (up to 16 bytes), kept across launches and written by the firmware on exit" }],
+        ["slot + 0x0050", "0x00FF", { fr: "Nom de l’app propriétaire de la config (16 octets), conservé lors d’une mise à jour ; reste réservé", en: "Name of the app owning the config (16 bytes), kept across an update; remainder reserved" }],
+        ["slot + 0x0100", "0x0FFF", { fr: "Assets de l’app (API niveau 2, 3840 octets max) : lus via asset_read, contrôlés par CRC au lancement", en: "App assets (API level 2, up to 3840 bytes): read through asset_read, CRC-checked at launch" }],
+        ["slot + 0x1000", "0x1FFF", { fr: "Secteur code de 4 Kio : blob de l’app (≤ 4 Kio), vérifié par CRC puis copié dans l’overlay RAM pour exécution", en: "4 KiB code sector: app blob (≤ 4 KiB), CRC-checked then copied into the RAM overlay to run" }],
       ],
-      note: { fr: "UV-K1 0x102000 + 2 Mio. Les touches propres au K10 (A/B, V/M, BAND, bouton bleu) arrivent dans les apps avec les codes 20 à 23.", en: "UV-K1 0x102000 + 2 MiB. The K10-only keys (A/B, V/M, BAND, blue key) reach the apps with codes 20 to 23." },
+      note: { fr: "La région est plafonnée à 100 slots de 8 Kio : les assets firmware suivent. La v7 et UV Studio en exposent 64 (48 de v6.2.0 à v6.x, 16 jusqu’à v6.1.0) ; les 36 suivants restent réservés à une extension future. Les anciennes données vocales de cette plage peuvent être restaurées par UV Studio si un retour au firmware d’origine l’exige.", en: "The region is capped at 100 8-KiB slots: the firmware assets follow. v7 and UV Studio expose 64 (48 from v6.2.0 to v6.x, 16 up to v6.1.0); the following 36 remain reserved for future expansion. Legacy voice data in this range can be restored by UV Studio if returning to the factory firmware requires it." },
     },
     {
-      id: "fw-assets", range: [0x3CA000, 0x3DDFFF],
-      title: { fr: "Assets firmware : polices, menus, QR", en: "Firmware assets: fonts, menus, QR" },
+      id: "fw-assets", range: [0x1CA000, 0x1DDFFF],
+      title: { fr: "Assets firmware — polices, menus, QR", en: "Firmware assets — fonts, menus, QR" },
       rows: [
-        [0x3CA000, 0x3CDFFF, { fr: "Zone du slot Main (slot 0)", en: "Zone of the Main slot (slot 0)" }],
-        [0x3CE000, 0x3D1FFF, { fr: "Zone du slot 1", en: "Zone of slot 1" }],
-        [0x3D2000, 0x3D5FFF, { fr: "Zone du slot 2", en: "Zone of slot 2" }],
-        [0x3D6000, 0x3D9FFF, { fr: "Zone du slot 3", en: "Zone of slot 3" }],
-        [0x3DA000, 0x3DDFFF, { fr: "Zone du slot 4", en: "Zone of slot 4" }],
-        ["zone + 0x0000", "0x001F", { fr: "En-tête FWA1 de 32 octets (magic, version, taille, CRC32, build-id GNU)", en: "32-byte FWA1 header (magic, version, size, CRC32, GNU build-id)" }],
-        ["zone + 0x0020", "0x3FFF", { fr: "Section .fw_assets du firmware", en: "The firmware .fw_assets section" }],
+        [0x1CA000, 0x1CDFFF, { fr: "Zone du slot Main (slot 0)", en: "Zone of the Main slot (slot 0)" }],
+        [0x1CE000, 0x1D1FFF, { fr: "Zone du slot 1", en: "Zone of slot 1" }],
+        [0x1D2000, 0x1D5FFF, { fr: "Zone du slot 2", en: "Zone of slot 2" }],
+        [0x1D6000, 0x1D9FFF, { fr: "Zone du slot 3", en: "Zone of slot 3" }],
+        [0x1DA000, 0x1DDFFF, { fr: "Zone du slot 4", en: "Zone of slot 4" }],
+        ["zone + 0x0000", "0x001F", { fr: "En-tête FWA1 de 32 octets, détaillé ci-dessous", en: "32-byte FWA1 header, detailed below" }],
+        ["zone + 0x0020", "0x3FFF", { fr: "Section .fw_assets du firmware, octet pour octet (16352 octets max ; ~5,3 Kio en v7, la marge accueille par exemple d’autres polices)", en: "The firmware .fw_assets section, byte for byte (up to 16352 bytes; ~5.3 KiB in v7, the margin leaves room for e.g. more fonts)" }],
       ],
-      note: { fr: "UV-K1 0x1CA000 + 2 Mio. Le pack doit venir de la même build que le firmware (build-id), sinon l’écran reste vide.", en: "UV-K1 0x1CA000 + 2 MiB. The pack must come from the same build as the firmware (build-id), otherwise the screen stays blank." },
+      recordTitle: { fr: "En-tête FWA1 (little endian) :", en: "FWA1 header (little endian):" },
+      record: [
+        ["+00", { fr: "magic « FWA1 »", en: "magic “FWA1”" }],
+        ["+04", { fr: "version (1)", en: "version (1)" }],
+        ["+06", { fr: "taille de l’en-tête (32)", en: "header size (32)" }],
+        ["+08", { fr: "taille de la charge utile", en: "payload size" }],
+        ["+0C", { fr: "CRC32 (zlib) de la charge utile", en: "payload CRC32 (zlib)" }],
+        ["+10", { fr: "build-id GNU (MD5, 16 octets) du firmware", en: "GNU build-id (MD5, 16 bytes) of the firmware" }],
+      ],
+      note: { fr: "Depuis la v7, les polices, les noms de menus, les valeurs des sous-menus et les QR codes ne sont plus en Flash interne : chaque firmware lit ceux de son slot, seulement si l’en-tête, le CRC et le build-id correspondent exactement à sa build (écran vide sinon). UV Studio les écrit après le flash (commandes UART 0x0750–0x0757), en écrivant l’en-tête en dernier. La release .bin contient l’image suivie de ce pack et d’un trailer « FWAT » de 16 octets.", en: "Since v7, fonts, menu names, submenu values and QR codes are no longer in internal Flash: each firmware reads those of its slot, only if the header, CRC and build-id exactly match its build (blank screen otherwise). UV Studio writes them after flashing (UART commands 0x0750–0x0757), header last. The release .bin holds the image followed by this pack and a 16-byte “FWAT” trailer." },
     },
     {
-      id: "sonic-4k", range: [0x3DE000, 0x3FFFFF],
-      title: { fr: "Réservation Sonic 4K", en: "Sonic 4K reservation" },
+      id: "sonic-4k", range: [0x1DE000, 0x1FFFFF],
+      title: { fr: "Réservation d’interopérabilité — Sonic 4K", en: "Interoperability reservation — Sonic 4K" },
       rows: [
-        [0x3DE000, 0x3EDFFF, { fr: "4096 canaux mémoire × 16 octets", en: "4096 memory channels × 16 bytes" }],
-        [0x3EE000, 0x3FDFFF, { fr: "Noms des 4096 canaux × 16 octets", en: "4096 channel names × 16 bytes" }],
-        [0x3FE000, 0x3FFFFF, { fr: "Attributs des 4096 canaux × 2 octets", en: "Attributes for 4096 channels × 2 bytes" }],
+        [0x1DE000, 0x1EDFFF, { fr: "4096 canaux mémoire × 16 octets", en: "4096 memory channels × 16 bytes" }],
+        [0x1EE000, 0x1FDFFF, { fr: "Noms des 4096 canaux × 16 octets", en: "4096 channel names × 16 bytes" }],
+        [0x1FE000, 0x1FFFFF, { fr: "Attributs des 4096 canaux × 2 octets", en: "Attributes for 4096 channels × 2 bytes" }],
       ],
-      note: { fr: "UV-K1 0x1DE000 + 2 Mio, gardée pour l’interopérabilité avec Sonic 4K.", en: "UV-K1 0x1DE000 + 2 MiB, kept for interoperability with Sonic 4K." },
+      note: { fr: "Zone réservée à Sonic 4K à la suite d’un accord de coordination avec Robby. F4HWN ne doit ni l’allouer à ses apps overlay ni y écrire. Le dernier segment contient exactement 4096 attributs : d’éventuels enregistrements supplémentaires, notamment ceux des VFO, doivent rester ailleurs afin de ne pas dépasser 0x1FFFFF.", en: "Area reserved for Sonic 4K following a coordination agreement with Robby. F4HWN must neither allocate it to overlay apps nor write to it. The final segment holds exactly 4096 attributes: any additional records, including VFO records, must remain elsewhere to avoid crossing 0x1FFFFF." },
     },
     {
-      id: "unused", multiRange: true, range: [0x0A6000, 0x217FFF],
+      id: "unused", range: [0x012000, 0x017FFF],
       title: { fr: "Zones non attribuées", en: "Unallocated areas" },
       rows: [
-        [0x0A6000, 0x1FFFFF, { fr: "Vide dans le dump stock, non utilisé par F4HWN", en: "Blank in the stock dump, not used by F4HWN" }],
-        [0x200000, 0x210FFF, { fr: "Libre", en: "Free" }],
-        [0x212000, 0x217FFF, { fr: "Libre (miroir de 0x012000-0x017FFF de l’UV-K1)", en: "Free (mirror of UV-K1 0x012000-0x017FFF)" }],
+        [0x012000, 0x017FFF, { fr: "Non attribué (24 Kio)", en: "Unallocated (24 KiB)" }],
       ],
-      note: { fr: "Trois zones non contiguës, 1476 Kio au total (environ 1,44 Mio). Le reste du haut de la puce est réservé aux zones F4HWN même lorsqu’elles sont vides (slots multiboot, banks, apps et leur extension, assets, Sonic 4K) ; les trous vides de la zone stock (0x010000-0x0A5FFF) restent au firmware d’origine.", en: "Three non-contiguous areas, 1476 KiB in total (about 1.44 MiB). The rest of the upper half of the chip is reserved for F4HWN areas even when empty (multiboot slots, banks, apps and their expansion, assets, Sonic 4K); the blank holes of the stock area (0x010000-0x0A5FFF) stay with the factory firmware." },
+      note: { fr: "Cette fenêtre reste libre dans l’allocation coordonnée.", en: "This window remains free in the coordinated allocation." },
     },
   ],
 };
 
 const I18N = {
   fr: {
-    eyebrow: "F4HWN · UV-K10 Pro · Référence développeur",
-    title: "Carte de la Flash externe UV-K10 Pro",
-    subtitle: "BY25Q32ES · 4 Mio · offsets physiques 0x000000 à 0x3FFFFF",
+    models: {
+      k1: {
+        eyebrow: "F4HWN · UV-K1 / UV-K5 V3 · Référence développeur",
+        title: "Carte de la Flash externe UV-K1 / UV-K5 V3",
+        subtitle: "PY25Q16 · 2 Mio · offsets physiques 0x000000 à 0x1FFFFF",
+        sourceIntro: "cette carte est dérivée des constantes et des accès physiques du firmware.",
+        mappingWarning: "Cette carte décrit l’allocation de la v7 : 0x012000–0x017FFF reste libre, le journal RX/TX occupe 0x018000–0x01FFFF, les 64 slots d’apps vont jusqu’à 0x181FFF, l’extension Apps (100 slots au plus) s’arrête à 0x1C9FFF, les assets firmware occupent 0x1CA000–0x1DDFFF, puis Sonic 4K occupe 0x1DE000–0x1FFFFF.",
+      },
+      k10: {
+        eyebrow: "F4HWN · UV-K10 Pro · Référence développeur",
+        title: "Carte de la Flash externe UV-K10 Pro",
+        subtitle: "BY25Q32ES · 4 Mio · offsets physiques 0x000000 à 0x3FFFFF",
+        sourceIntro: "cette carte officielle est issue d’un travail collaboratif entre Armel (F4HWN) et Johan (F4WAT), consolidant le portage F4HWN UV-K10 Pro et le relevé de la Flash d’origine.",
+        mappingWarning: "Allocation officielle UV-K10 Pro compactée : la banque de config 0 reste en 0x000000 et la calibration usine en 0x020000 reste protégée. La carte GPS hors ligne occupe 640 Kio en 0x160000–0x1FFFFF. La moitié F4HWN commence par le logo en 0x200000 ; les apps occupent ensuite 0x2EC000–0x3EBFFF, soit 128 slots actifs. Les assets terminent la Flash en 0x3EC000–0x3FFFFF et aucune zone Sonic n’est réservée. Le firmware K10 et UV Studio utilisent ces adresses.",
+      },
+    },
     overviewTitle: "Vue globale",
     overviewSubtitle: "Effacement par secteurs de 4 Kio · programmation par pages de 256 octets",
     updated: "Mise à jour :",
     sourceTitle: "Sources :",
-    sourceIntro: "cette carte est dérivée des constantes du portage F4HWN UV-K10 Pro et du dump d’une radio d’origine.",
-    mappingWarning: "Portage F4HWN UV-K10 Pro (Johan Denoyer, F4WAT) : la banque de config 0 reste en 0x000000, 0x010000-0x1FFFFF reste au firmware stock (calibration usine en 0x020000, protégée en écriture), et toutes les zones partagées F4HWN sont celles de l’UV-K1 + 0x200000. Carte d’origine F4HWN par Armel FAUVEAU.",
     address: "Adresses inclusives",
     size: "Taille",
     content: "Contenu",
@@ -270,15 +237,26 @@ const I18N = {
     legend: { cal: "Calibration usine", stock: "Données stock", shared: "Données partagées", profile: "Config par profil", slot: "Images multiboot", apps: "Apps actives", "apps-reserve": "Extension Apps réservée", assets: "Assets firmware", sonic: "Réservé Sonic 4K", log: "Journal RX/TX", free: "Non attribué" },
   },
   en: {
-    eyebrow: "F4HWN · UV-K10 Pro · Developer reference",
-    title: "UV-K10 Pro external Flash map",
-    subtitle: "BY25Q32ES · 4 MiB · physical offsets 0x000000 to 0x3FFFFF",
+    models: {
+      k1: {
+        eyebrow: "F4HWN · UV-K1 / UV-K5 V3 · Developer reference",
+        title: "UV-K1 / UV-K5 V3 external Flash map",
+        subtitle: "PY25Q16 · 2 MiB · physical offsets 0x000000 to 0x1FFFFF",
+        sourceIntro: "this map is derived from the firmware constants and physical accesses.",
+        mappingWarning: "This map describes the v7 allocation: 0x012000–0x017FFF remains free, the RX/TX log occupies 0x018000–0x01FFFF, the 64 app slots end at 0x181FFF, app expansion (100 slots at most) stops at 0x1C9FFF, firmware assets occupy 0x1CA000–0x1DDFFF, then Sonic 4K occupies 0x1DE000–0x1FFFFF.",
+      },
+      k10: {
+        eyebrow: "F4HWN · UV-K10 Pro · Developer reference",
+        title: "UV-K10 Pro external Flash map",
+        subtitle: "BY25Q32ES · 4 MiB · physical offsets 0x000000 to 0x3FFFFF",
+        sourceIntro: "this official map is the result of a collaboration between Armel (F4HWN) and Johan (F4WAT), consolidating the UV-K10 Pro F4HWN port and the factory Flash survey.",
+        mappingWarning: "Official compacted UV-K10 Pro allocation: config bank 0 stays at 0x000000 and factory calibration at 0x020000 remains protected. The offline GPS map occupies 640 KiB at 0x160000–0x1FFFFF. The F4HWN half starts with the logo at 0x200000; apps then occupy 0x2EC000–0x3EBFFF, providing 128 active slots. Assets end the Flash at 0x3EC000–0x3FFFFF and no Sonic area is reserved. The K10 firmware and UV Studio use these addresses.",
+      },
+    },
     overviewTitle: "Overview",
     overviewSubtitle: "4 KiB erase sectors · 256-byte program pages",
     updated: "Updated:",
     sourceTitle: "Sources:",
-    sourceIntro: "this map is derived from the constants of the F4HWN UV-K10 Pro port and from a dump of a factory radio.",
-    mappingWarning: "F4HWN UV-K10 Pro port (Johan Denoyer, F4WAT): config bank 0 stays at 0x000000, 0x010000-0x1FFFFF is left to the stock firmware (factory calibration at 0x020000, write-protected), and every shared F4HWN area is the UV-K1 one + 0x200000. Original F4HWN map by Armel FAUVEAU.",
     address: "Inclusive addresses",
     size: "Size",
     content: "Contents",
@@ -290,6 +268,32 @@ const I18N = {
     legend: { cal: "Factory calibration", stock: "Stock data", shared: "Shared data", profile: "Per-profile config", slot: "Multiboot images", apps: "Active apps", "apps-reserve": "Reserved app expansion", assets: "Firmware assets", sonic: "Reserved for Sonic 4K", log: "RX/TX log", free: "Unallocated" },
   },
 };
+
+const FLASH_MAPS = { k1: FLASH_MAP_K1, k10: FLASH_MAP_K10 };
+
+const SOURCE_LINKS = {
+  k1: [
+    ["App/driver/eeprom_compat.c", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/driver/eeprom_compat.c"],
+    ["App/settings.c", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/settings.c"],
+    ["App/driver/mb_flash.h", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/driver/mb_flash.h"],
+    ["App/apps/app_overlay.h", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/apps/app_overlay.h"],
+    ["App/fw_assets.h", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/fw_assets.h"],
+    ["App/ui/welcome.c", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/ui/welcome.c"],
+    ["App/app/rxtx_log.c", "https://github.com/armel/uv-k1-k5v3-firmware-custom/blob/feature_update_v7/App/app/rxtx_log.c"],
+    ["Sonic/App/radio.h", "https://github.com/Robby69400/Sonic/blob/main/App/radio.h"],
+  ],
+  k10: [
+    ["Portage F4HWN UV-K10 Pro", "https://github.com/armel/uv-k10pro-firmware-custom"],
+    ["App/driver/eeprom_compat.c", "https://github.com/armel/uv-k10pro-firmware-custom/blob/main/App/driver/eeprom_compat.c"],
+    ["App/driver/mb_flash.h", "https://github.com/armel/uv-k10pro-firmware-custom/blob/main/App/driver/mb_flash.h"],
+    ["App/apps/app_overlay.h", "https://github.com/armel/uv-k10pro-firmware-custom/blob/main/App/apps/app_overlay.h"],
+    ["App/fw_assets.h", "https://github.com/armel/uv-k10pro-firmware-custom/blob/main/App/fw_assets.h"],
+    ["K10 Pro teardown · flash_mapping.md", "https://github.com/jdenoy/k10pro-teardown/blob/main/flash_mapping.md"],
+  ],
+};
+
+let model;
+let FLASH_MAP;
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -326,50 +330,66 @@ function getInitialLanguage() {
   return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 
-function validateFlashMap() {
+function getInitialModel() {
+  const query = new URLSearchParams(window.location.search).get("model");
+  if (query === "k1" || query === "k10") return query;
+  let stored = null;
+  try {
+    stored = window.localStorage.getItem("f4hwn-flash-map-model");
+  } catch (_) {
+    // The selector still works when storage is unavailable on file:// pages.
+  }
+  return stored === "k10" ? "k10" : "k1";
+}
+
+function validateFlashMap(map, mapName) {
   let expectedStart = 0;
-  for (const zone of FLASH_MAP.overview) {
+  for (const zone of map.overview) {
     if (zone.start !== expectedStart || zone.end < zone.start) {
-      throw new Error(`Invalid overview range near ${zone.id}: expected ${hex(expectedStart)}, found ${hex(zone.start)}–${hex(zone.end)}`);
+      throw new Error(`Invalid ${mapName} overview range near ${zone.id}: expected ${hex(expectedStart)}, found ${hex(zone.start)}–${hex(zone.end)}`);
     }
     expectedStart = zone.end + 1;
   }
-  if (expectedStart !== FLASH_MAP.meta.flashSize) {
-    throw new Error(`Overview covers ${hex(expectedStart)} bytes instead of ${hex(FLASH_MAP.meta.flashSize)}`);
+  if (expectedStart !== map.meta.flashSize) {
+    throw new Error(`${mapName} overview covers ${hex(expectedStart)} bytes instead of ${hex(map.meta.flashSize)}`);
   }
-  // UV-K10 Pro: the detail tables must describe every byte as well (numeric
-  // rows, plus the slot section whose rows are slot-relative).
-  const covered = [];
-  for (const section of FLASH_MAP.sections) {
-    if (section.slotSection) covered.push(section.range);
-    for (const [start, end] of section.rows) if (typeof start === "number") covered.push([start, end]);
-  }
-  covered.sort((a, b) => a[0] - b[0]);
-  let next = 0;
-  for (const [start, end] of covered) {
-    if (start > next) throw new Error(`Detail tables do not describe ${hex(next)}–${hex(start - 1)}`);
-    next = Math.max(next, end + 1);
-  }
-  if (next !== FLASH_MAP.meta.flashSize) throw new Error(`Detail tables stop at ${hex(next)}`);
 }
 
 function renderOverview(language) {
-  const bar = $("#memory-bar");
-  bar.replaceChildren();
-  for (const zone of FLASH_MAP.overview) {
-    const bytes = rangeSize(zone.start, zone.end);
-    const button = make("button", `memory-segment kind-${zone.kind}`);
-    button.type = "button";
-    button.style.flexGrow = String(bytes);
-    button.dataset.target = zone.target;
-    button.title = `${text(zone.short, language)} · ${hex(zone.start)}–${hex(zone.end)} · ${formatSize(bytes, language)}`;
-    button.append(make("strong", "", text(zone.short, language)), make("span", "", formatSize(bytes, language)));
-    bar.append(button);
+  const mapContainer = $("#memory-bar");
+  mapContainer.replaceChildren();
+
+  const rowSize = 0x200000;
+  const rowCount = FLASH_MAP.meta.flashSize / rowSize;
+  for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
+    const rowStart = rowIndex * rowSize;
+    const rowEnd = rowStart + rowSize - 1;
+    const group = make("div", "memory-row-group");
+    const row = make("div", "memory-row");
+
+    for (const zone of FLASH_MAP.overview.filter((entry) => entry.start >= rowStart && entry.end <= rowEnd)) {
+      const bytes = rangeSize(zone.start, zone.end);
+      const button = make("button", `memory-segment kind-${zone.kind}`);
+      button.type = "button";
+      button.style.flexGrow = String(bytes);
+      button.dataset.target = zone.target;
+      button.title = `${text(zone.short, language)} · ${hex(zone.start)}–${hex(zone.end)} · ${formatSize(bytes, language)}`;
+      button.append(make("strong", "", text(zone.short, language)), make("span", "", formatSize(bytes, language)));
+      row.append(button);
+    }
+
+    const ticks = make("div", "address-ticks mono");
+    for (const offset of [0, 0x080000, 0x100000, 0x180000, 0x1FFFFF]) {
+      ticks.append(make("span", "", hex(rowStart + offset)));
+    }
+    group.append(row, ticks);
+    mapContainer.append(group);
   }
 
   const legend = $("#map-legend");
   legend.replaceChildren();
-  for (const kind of ["cal", "stock", "shared", "profile", "slot", "apps", "apps-reserve", "assets", "sonic", "log", "free"]) {
+  const kindsInMap = new Set(FLASH_MAP.overview.map((zone) => zone.kind));
+  for (const kind of ["cal", "stock", "shared", "profile", "slot", "apps", "apps-reserve", "assets", "sonic", "log", "free"].filter((entry) => kindsInMap.has(entry))) {
     const item = make("span", "legend-item");
     item.append(make("i", `legend-swatch kind-${kind}`), document.createTextNode(I18N[language].legend[kind]));
     legend.append(item);
@@ -390,7 +410,7 @@ function renderTable(section, language) {
   for (const [start, end, description] of section.rows) {
     const row = document.createElement("tr");
     row.append(make("td", "mono", `${hex(start)}–${hex(end)}`));
-    row.append(make("td", "", typeof start === "number" ? formatSize(rangeSize(start, end), language) : "-"));
+    row.append(make("td", "", typeof start === "number" ? formatSize(rangeSize(start, end), language) : "—"));
     row.append(make("td", "", text(description, language)));
     body.append(row);
   }
@@ -446,8 +466,6 @@ function renderSections(language) {
     const heading = make("div", "panel-heading");
     const titleGroup = make("div", "");
     titleGroup.append(make("h3", "", text(section.title, language)));
-    // Non-contiguous sections (multiRange) show their area count and total
-    // size instead of a single start–end span.
     const rangeLabel = section.multiRange
       ? `${section.rows.length} ${language === "fr" ? "zones" : "areas"} · ${formatSize(section.rows.reduce((sum, [start, end]) => sum + rangeSize(start, end), 0), language)}`
       : `${hex(section.range[0])}–${hex(section.range[1])}`;
@@ -477,15 +495,33 @@ function bindSegmentNavigation() {
 
 function applyTranslations(language) {
   document.documentElement.lang = language;
-  document.title = language === "fr" ? "Carte de la Flash externe F4HWN" : "F4HWN External Flash Map";
+  const modelCopy = I18N[language].models[model];
+  document.title = modelCopy.title;
   $$('[data-i18n]').forEach((element) => {
-    element.textContent = I18N[language][element.dataset.i18n];
+    const key = element.dataset.i18n;
+    element.textContent = modelCopy[key] ?? I18N[language][key];
   });
   $$("[data-language]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.language === language));
   });
+  const toggle = $("#model-toggle");
+  toggle.checked = model === "k10";
+  toggle.setAttribute("aria-checked", String(toggle.checked));
+  $$("[data-model-label]").forEach((label) => {
+    label.classList.toggle("active", label.dataset.modelLabel === model);
+  });
   $("#map-updated").dateTime = FLASH_MAP.meta.updated;
   $("#map-updated").textContent = FLASH_MAP.meta.updated;
+
+  const sources = $("#source-links");
+  sources.replaceChildren();
+  for (const [label, href] of SOURCE_LINKS[model]) {
+    const item = document.createElement("li");
+    const link = make("a", "", label);
+    link.href = href;
+    item.append(link);
+    sources.append(item);
+  }
 }
 
 function render(language) {
@@ -496,7 +532,9 @@ function render(language) {
 }
 
 let language = getInitialLanguage();
-validateFlashMap();
+model = getInitialModel();
+FLASH_MAP = FLASH_MAPS[model];
+for (const [mapName, map] of Object.entries(FLASH_MAPS)) validateFlashMap(map, mapName);
 render(language);
 
 $$("[data-language]").forEach((button) => {
@@ -509,4 +547,18 @@ $$("[data-language]").forEach((button) => {
     }
     render(language);
   });
+});
+
+$("#model-toggle").addEventListener("change", (event) => {
+  model = event.currentTarget.checked ? "k10" : "k1";
+  FLASH_MAP = FLASH_MAPS[model];
+  try {
+    window.localStorage.setItem("f4hwn-flash-map-model", model);
+  } catch (_) {
+    // Keep the selected model for this page even if persistence is unavailable.
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set("model", model);
+  window.history.replaceState(null, "", url);
+  render(language);
 });

@@ -1,23 +1,29 @@
-# UV-K10 Pro external Flash map (F4HWN port)
+# F4HWN external Flash maps
 
-Dependency-free, bilingual (French/English) map of the 4 MiB BY25Q32ES external
-Flash of the Quansheng UV-K10 Pro, as used by the F4HWN UV-K10 Pro port.
+This directory contains the official, dependency-free and bilingual
+(French/English) external-Flash maps for F4HWN. The switch in the page header
+selects either:
 
-Adapted by Johan Denoyer (F4WAT) from the F4HWN flash map by Armel FAUVEAU
-([armel.github.io/flash-map](https://github.com/armel/armel.github.io/tree/master/flash-map)),
-which describes the 2 MiB PY25Q16 of the UV-K1 / UV-K5 V3.
+- UV-K1 / UV-K5 V3: 2 MiB PY25Q16;
+- UV-K10 Pro: 4 MiB BY25Q32ES, displayed as two 2 MiB rows.
 
-Layout choices for the K10:
+The UV-K1 / UV-K5 V3 map keeps the coordinated Sonic 4K allocation. F4HWN
+stops at `0x1DDFFF`, and Sonic 4K owns `0x1DE000` through `0x1FFFFF`.
 
-- config bank 0 (channels, VFOs, settings) stays at `0x000000`, as on the UV-K1;
-- `0x010000`-`0x1FFFFF` is left to the stock Quansheng firmware (v8.02.15):
-  VFOs, settings, APRS, display resources, and the **factory calibration at
-  `0x020000`**, which the F4HWN K10 SPI driver refuses to erase or program;
-- every shared F4HWN area of the UV-K1 map is moved up by `0x200000` (logo,
-  RX/TX log, multiboot slots, config banks 1-4, multiboot state, overlay apps,
-  firmware assets, Sonic 4K reserve).
+The UV-K10 Pro map has no Sonic area. The blank end of its stock half reserves
+the offline GPS map at `0x160000`–`0x1FFFFF` (640 KiB, five zoom levels).
+Its upper 2 MiB half is compacted instead of reproducing the UV-K1 gaps:
 
-Full rationale: [k10pro-teardown/flash_mapping.md](https://github.com/jdenoy/k10pro-teardown/blob/main/flash_mapping.md).
+- boot logo: `0x200000`–`0x200FFF`;
+- RX/TX log: `0x201000`–`0x208FFF`;
+- multiboot slots, config banks and state: `0x20A000`–`0x2EBFFF`;
+- 128 active overlay-app slots: `0x2EC000`–`0x3EBFFF` (1 MiB);
+- 5 firmware-asset areas: `0x3EC000`–`0x3FFFFF` (80 KiB).
+
+Only one 4 KiB alignment sector remains unused in the upper half. The UV-K10
+Pro exposes all 128 overlay slots of 8 KiB, and the firmware assets occupy the
+physical end of the Flash. These addresses are used by both the K10 firmware
+and UV Studio.
 
 Open `index.html` directly, or serve the repository locally:
 
@@ -25,18 +31,20 @@ Open `index.html` directly, or serve the repository locally:
 python3 -m http.server
 ```
 
-Then open `http://localhost:8000/uvk10pro_flash-map/`.
+Then open `http://localhost:8000/flash-map/`.
 
-## Updating the map
+## Updating the maps
 
-All addresses, multiboot constants, descriptions and translations are kept in
-`FLASH_MAP` and `I18N` at the top of `flash-map.js` (`K10` = the 2 MiB shift).
+The UV-K1 / UV-K5 V3 data is in `FLASH_MAP_K1` in `flash-map.js`. The UV-K10
+Pro data is in `FLASH_MAP_K10` in `flash-map-k10.js`. Shared UI strings and
+model-specific introductions are in `I18N` in `flash-map.js`.
 
-1. Check the source files listed in the page footer.
+1. Check the source files listed in the page footer for the selected model.
 2. Update the affected ranges and both `fr`/`en` descriptions.
-3. Update `FLASH_MAP.meta.updated`.
-4. Run `node --check uvk10pro_flash-map/flash-map.js`.
-5. Open the page and verify both languages at desktop and mobile widths.
+3. Update the selected map's `meta.updated` value.
+4. Run `node --check` on both JavaScript files.
+5. Open the page and verify both models and both languages at desktop and
+   mobile widths.
 
-Ranges are inclusive. Sizes, slot boundaries and overview proportions are
-calculated by JavaScript.
+Ranges are inclusive. Sizes, slot boundaries, overview proportions and the
+two-row K10 layout are calculated by JavaScript.
