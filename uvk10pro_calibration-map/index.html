@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>UV-K10 Pro - Carte de calibration</title>
+  <link rel="icon" type="image/svg+xml" href="../uvk10pro_flash-map/img/flash-map-favicon-color-v2.svg">
+  <link rel="stylesheet" href="calibration-map.css">
+</head>
+<body>
+  <div class="page-shell">
+    <p class="breadcrumb"><a href="../">Accueil</a> / Carte de calibration UV-K10 Pro</p>
+
+    <header class="page-header">
+      <p class="eyebrow">Quansheng UV-K10 Pro - flash externe BY25Q32ES</p>
+      <h1>Carte de calibration d'usine</h1>
+      <p class="subtitle">Décodage de la zone de calibration d'usine du UV-K10 Pro telle que la lit le portage F4HWN (Fusion). Les valeurs sont extraites d'un dump réel de la flash SPI (BY25Q32ES, 4 Mo). La zone de calibration commence à 0x20000, sauf la compensation RSSI qui reste dans la zone RF à 0x100C0.</p>
+    </header>
+
+    <section class="panel">
+      <h2>Vue d'ensemble des zones</h2>
+      <p>Chaque zone, son adresse de base, sa taille, son rôle et l'endroit du firmware qui la lit.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Adresse</th>
+              <th class="center">Taille</th>
+              <th>Zone</th>
+              <th>Contenu</th>
+              <th>Lu par</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="addr">0x100C0</td>
+              <td class="center">2 x 8 o</td>
+              <td><span class="tag cal">RSSI</span></td>
+              <td>2 points de compensation RSSI (bas / haut), partagés sur toutes les bandes. Non décalés (restent dans la zone RF).</td>
+              <td class="addr">settings.c:610</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20000</td>
+              <td class="center">7 x 24 o</td>
+              <td><span class="tag cal">Squelch</span></td>
+              <td>Par bande : 6 paires (base, pas) en int8. Seuil = base + (niveau-1) x pas, pour RSSI/bruit/glitch open et close.</td>
+              <td class="addr">radio.c:628</td>
+            </tr>
+            <tr>
+              <td class="addr">0x200A8</td>
+              <td class="center">7 x 16 o</td>
+              <td><span class="tag cal">Puissance TX</span></td>
+              <td>Par bande : 3 points DAC pour Low, Mid, High, puis le gain PA (10 octets utiles sur 16).</td>
+              <td class="addr">radio.c:725</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20118</td>
+              <td class="center">12 o</td>
+              <td><span class="tag cal">Batterie</span></td>
+              <td>6 x u16 : seuils de tension batterie. L'index 3 sert de diviseur au calcul de tension.</td>
+              <td class="addr">settings.c:621</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20128</td>
+              <td class="center">10 x u16</td>
+              <td><span class="tag vox">VOX enable</span></td>
+              <td>Seuil d'activation VOX par niveau (menu 1 a 10). Amplitude VOX &gt; seuil =&gt; passe en TX.</td>
+              <td class="addr">settings.c:642</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20140</td>
+              <td class="center">10 x u16</td>
+              <td><span class="tag vox">VOX disable</span></td>
+              <td>Seuil de coupure VOX par niveau. Amplitude VOX &lt; seuil (apres délai) =&gt; coupe le TX.</td>
+              <td class="addr">settings.c:644</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20158</td>
+              <td class="center">5 o</td>
+              <td><span class="tag cal">Micro</span></td>
+              <td>Table de sensibilité micro (5 niveaux). Lecture commentée dans le firmware actuel.</td>
+              <td class="addr">settings.c:647</td>
+            </tr>
+            <tr>
+              <td class="addr">0x20160</td>
+              <td class="center">8 o</td>
+              <td><span class="tag cal">Divers</span></td>
+              <td>Correction quartz BK4819, EEPROM_1F8A / 1F8C, gain volume, gain DAC (layout UV-K5 0x1F88).</td>
+              <td class="addr">settings.c:664</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><strong>Décalage K10.</strong> Le portage réutilise les offsets UV-K5 et les relocalise avec <code>K10_CAL_SHIFT = 0x200A8 - 0x100D0 = 0x0FFD8</code>. Exemple VOX enable : <code>0x010000 + 0x150 + 0x0FFD8 = 0x020128</code>.</div>
+    </section>
+
+    <section class="panel">
+      <h2>VOX</h2>
+      <p>Seuils VOX par niveau. Le menu « 1 » correspond à VOX_LEVEL 0 (le plus sensible). L'amplitude VOX mesurée (REG_64) est comparée à ces seuils : au-dessus du seuil enable le poste passe en TX, en dessous du seuil disable (après délai) il coupe. Programmés dans le BK4819/BK4829 via REG_46 (enable) et REG_79 (disable).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Niveau menu</th>
+              <th class="center">VOX_LEVEL</th>
+              <th class="num">Enable (0x20128)</th>
+              <th class="num">Disable (0x20140)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">1</td><td class="center">0</td><td class="num">100</td><td class="num">80</td></tr>
+            <tr><td class="center">2</td><td class="center">1</td><td class="num">140</td><td class="num">120</td></tr>
+            <tr><td class="center">3</td><td class="center">2</td><td class="num">180</td><td class="num">160</td></tr>
+            <tr><td class="center">4</td><td class="center">3</td><td class="num">220</td><td class="num">200</td></tr>
+            <tr><td class="center">5</td><td class="center">4</td><td class="num">260</td><td class="num">230</td></tr>
+            <tr><td class="center">6</td><td class="center">5</td><td class="num">300</td><td class="num">260</td></tr>
+            <tr><td class="center">7</td><td class="center">6</td><td class="num">340</td><td class="num">290</td></tr>
+            <tr><td class="center">8</td><td class="center">7</td><td class="num">380</td><td class="num">320</td></tr>
+            <tr><td class="center">9</td><td class="center">8</td><td class="num">420</td><td class="num">350</td></tr>
+            <tr><td class="center">10</td><td class="center">9</td><td class="num">460</td><td class="num">380</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Batterie</h2>
+      <p>6 x u16 a 0x20118. L'index 3 (ici 2468) est le diviseur du calcul de tension. Le firmware le remplace par 2476 s'il sort de la plage [1500, 3500].</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Index</th>
+              <th class="center">0</th>
+              <th class="center">1</th>
+              <th class="center">2</th>
+              <th class="center">3 (diviseur)</th>
+              <th class="center">4</th>
+              <th class="center">5</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Valeur</td>
+              <td class="center">1500</td>
+              <td class="center">2240</td>
+              <td class="center">2373</td>
+              <td class="center">2468</td>
+              <td class="center">2602</td>
+              <td class="center">2800</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Puissance TX par bande</h2>
+      <p>Points DAC Low / Mid / High (3 valeurs chacun) et gain PA, à 0x200A8 + bande x 16. Les bandes 137 MHz (2 m) et 400 MHz (70 cm) portent des valeurs spécifiques, les autres sont génériques.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Bande</th>
+              <th>Fréquence</th>
+              <th class="center">Low</th>
+              <th class="center">Mid</th>
+              <th class="center">High</th>
+              <th class="num">Gain PA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">0</td><td>50 MHz</td><td class="center">30 / 30 / 30</td><td class="center">60 / 60 / 60</td><td class="center">90 / 90 / 90</td><td class="num">0</td></tr>
+            <tr><td class="center">1</td><td>108 MHz</td><td class="center">30 / 30 / 30</td><td class="center">60 / 60 / 60</td><td class="center">90 / 90 / 90</td><td class="num">0</td></tr>
+            <tr><td class="center">2</td><td>137 MHz (2 m)</td><td class="center">75 / 73 / 75</td><td class="center">85 / 89 / 81</td><td class="center">154 / 154 / 154</td><td class="num">0</td></tr>
+            <tr><td class="center">3</td><td>174 MHz</td><td class="center">30 / 30 / 30</td><td class="center">60 / 60 / 60</td><td class="center">90 / 90 / 90</td><td class="num">0</td></tr>
+            <tr><td class="center">4</td><td>350 MHz</td><td class="center">30 / 30 / 30</td><td class="center">50 / 50 / 50</td><td class="center">70 / 70 / 70</td><td class="num">63</td></tr>
+            <tr><td class="center">5</td><td>400 MHz (70 cm)</td><td class="center">63 / 68 / 69</td><td class="center">94 / 78 / 86</td><td class="center">145 / 145 / 145</td><td class="num">63</td></tr>
+            <tr><td class="center">6</td><td>470 MHz</td><td class="center">30 / 30 / 30</td><td class="center">60 / 60 / 60</td><td class="center">90 / 90 / 90</td><td class="num">63</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Squelch par bande</h2>
+      <p>6 paires base (pas) en int8 à 0x20000 + bande x 24. Seuil appliqué = base + (niveau squelch - 1) x pas, bruit plafonné à 127.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Bande</th>
+              <th>Fréq.</th>
+              <th class="center">RSSI open</th>
+              <th class="center">RSSI close</th>
+              <th class="center">Bruit open</th>
+              <th class="center">Bruit close</th>
+              <th class="center">Glitch close</th>
+              <th class="center">Glitch open</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">0</td><td>50 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">50 (-2)</td><td class="center">52 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">1</td><td>108 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">2</td><td>137 MHz</td><td class="center">95 (+2)</td><td class="center">92 (+2)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">3</td><td>174 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">4</td><td>350 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">5</td><td>400 MHz</td><td class="center">90 (+2)</td><td class="center">87 (+2)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+            <tr><td class="center">6</td><td>470 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">40 (-2)</td><td class="center">42 (-2)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Divers (0x20160)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Champ</th>
+              <th class="num">Valeur</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Correction quartz BK4819</td><td class="num">-2</td><td>Retenue si dans [-1000, 1000].</td></tr>
+            <tr><td>EEPROM_1F8A</td><td class="num">0</td><td>Masqué sur 9 bits.</td></tr>
+            <tr><td>EEPROM_1F8C</td><td class="num">511</td><td>Masqué sur 9 bits.</td></tr>
+            <tr><td>Gain volume</td><td class="num">55</td><td>Retenu si &lt; 64, sinon 58.</td></tr>
+            <tr><td>Gain DAC</td><td class="num">14</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p><strong>Sources</strong></p>
+      <ul>
+        <li>Dump flash : BY25Q32ES 4 Mo, <code>dump-20261201-164431</code> (lecture physique SPI du 01/12/2026).</li>
+        <li>Lecture firmware : portage F4HWN UV-K10 Pro, <code>App/settings.c</code> (lignes 600 a 669), <code>App/radio.c</code> (squelch 628, puissance 725), <code>App/radio.h</code> (K10_CAL_SHIFT).</li>
+      </ul>
+      <p>Mis a jour le 2026-12-04. Voir aussi la <a href="../uvk10pro_flash-map/">carte de la flash externe</a>.</p>
+    </footer>
+  </div>
+</body>
+</html>
