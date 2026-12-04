@@ -51,7 +51,7 @@
           </tbody>
         </table>
       </div>
-      <div class="note"><strong>Écart notable.</strong> Le UV-K10 Pro porte des seuils VOX environ 3 fois plus hauts que le UV-K1 (niveau 1 : 100 / 80 contre 30 / 20). L'usine a relevé les seuils, ce qui indique que l'amplitude VOX mesurée (REG_64) tourne plus haut sur le matériel K10 que sur le K1. La structure de lecture (adresse, type, index, registres REG_46 / REG_79) est identique sur les deux.</div>
+      <div class="note"><strong>Écart notable.</strong> Le UV-K10 Pro porte des seuils VOX environ 3 fois plus hauts que le UV-K1 (niveau 1 : 100 / 80 contre 30 / 20). Or les deux postes utilisent le <strong>même transceiver BK4829</strong> (marquage vérifié au démontage) : le détecteur VOX est donc identique au silicium près. L'écart vient de la chaîne audio-micro en amont (le K10 ajoute un ampli audio LN4898), que l'usine a compensée en relevant les seuils. L'amplitude VOX mesurée (REG_64) tourne plus haut sur le K10.</div>
     </section>
 
     <section class="panel">
@@ -139,6 +139,7 @@
             </tr>
           </thead>
           <tbody>
+            <tr><td>Transcepteur (marquage physique)</td><td class="num">BK4829</td><td class="num sep">BK4829</td></tr>
             <tr><td>Correction quartz</td><td class="num">-3</td><td class="num sep">-2</td></tr>
             <tr><td>EEPROM_1F8A</td><td class="num">70</td><td class="num sep">0</td></tr>
             <tr><td>EEPROM_1F8C</td><td class="num">80</td><td class="num sep">511</td></tr>
@@ -249,6 +250,7 @@
         <li>UV-K1 : dump EEPROM <code>ADRASEC27-QK8260700017086.dat</code> (fenêtre 0x1E00-0x1FFF), poste ADRASEC 27.</li>
         <li>UV-K10 Pro : dump flash <code>dump-20261201-164431</code> (BY25Q32ES 4 Mo, lecture physique SPI du 01/12/2026).</li>
         <li>Lecture firmware : portage F4HWN, <code>App/settings.c</code>, <code>App/radio.c</code>, <code>App/radio.h</code> (K10_CAL_SHIFT).</li>
+        <li>Transcepteur : marquage physique relevé au démontage des deux postes (BK4829 dans les deux cas).</li>
       </ul>
       <p>Mis a jour le 2026-12-04. Voir aussi la <a href="../uvk10pro_calibration-map/">carte de calibration UV-K10 Pro</a> et la <a href="../uvk10pro_flash-map/">carte de la flash externe</a>.</p>
     </footer>
