@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Comparatif calibration UV-K1 / UV-K10 Pro</title>
+  <link rel="icon" type="image/svg+xml" href="../uvk10pro_flash-map/img/flash-map-favicon-color-v2.svg">
+  <link rel="stylesheet" href="compare.css">
+</head>
+<body>
+  <div class="page-shell">
+    <p class="breadcrumb"><a href="../">Accueil</a> / Comparatif calibration UV-K1 et UV-K10 Pro</p>
+
+    <header class="page-header">
+      <p class="eyebrow">Quansheng UV-K1 / UV-K5 V3 vs UV-K10 Pro</p>
+      <h1>Comparatif des calibrations d'usine</h1>
+      <p class="subtitle">Valeurs de calibration d'usine comparées entre un UV-K1 (EEPROM interne, layout UV-K5) et un UV-K10 Pro (flash SPI externe BY25Q32ES). Les deux jeux de valeurs sont extraits de dumps réels. Référence : <span class="legend-chip k1"></span>UV-K1, <span class="legend-chip k10"></span>UV-K10 Pro.</p>
+    </header>
+
+    <section class="panel">
+      <h2>VOX</h2>
+      <p>Seuils VOX par niveau (menu 1 a 10). L'amplitude VOX mesurée (REG_64) est comparée au seuil enable (passage en TX) et au seuil disable (coupure apres délai).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr class="group">
+              <th></th>
+              <th class="k1 center" colspan="2">UV-K1</th>
+              <th class="k10 center sep" colspan="2">UV-K10 Pro</th>
+            </tr>
+            <tr>
+              <th class="center">Niveau</th>
+              <th class="num">enable</th>
+              <th class="num">disable</th>
+              <th class="num sep">enable</th>
+              <th class="num">disable</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">1</td><td class="num">30</td><td class="num">20</td><td class="num sep">100</td><td class="num">80</td></tr>
+            <tr><td class="center">2</td><td class="num">50</td><td class="num">40</td><td class="num sep">140</td><td class="num">120</td></tr>
+            <tr><td class="center">3</td><td class="num">70</td><td class="num">60</td><td class="num sep">180</td><td class="num">160</td></tr>
+            <tr><td class="center">4</td><td class="num">90</td><td class="num">80</td><td class="num sep">220</td><td class="num">200</td></tr>
+            <tr><td class="center">5</td><td class="num">110</td><td class="num">100</td><td class="num sep">260</td><td class="num">230</td></tr>
+            <tr><td class="center">6</td><td class="num">130</td><td class="num">120</td><td class="num sep">300</td><td class="num">260</td></tr>
+            <tr><td class="center">7</td><td class="num">150</td><td class="num">140</td><td class="num sep">340</td><td class="num">290</td></tr>
+            <tr><td class="center">8</td><td class="num">170</td><td class="num">160</td><td class="num sep">380</td><td class="num">320</td></tr>
+            <tr><td class="center">9</td><td class="num">200</td><td class="num">190</td><td class="num sep">420</td><td class="num">350</td></tr>
+            <tr><td class="center">10</td><td class="num">230</td><td class="num">220</td><td class="num sep">460</td><td class="num">380</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><strong>Écart notable.</strong> Le UV-K10 Pro porte des seuils VOX environ 3 fois plus hauts que le UV-K1 (niveau 1 : 100 / 80 contre 30 / 20). L'usine a relevé les seuils, ce qui indique que l'amplitude VOX mesurée (REG_64) tourne plus haut sur le matériel K10 que sur le K1. La structure de lecture (adresse, type, index, registres REG_46 / REG_79) est identique sur les deux.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Batterie</h2>
+      <p>6 x u16. L'index 3 est le diviseur du calcul de tension batterie, et traduit la différence de pont diviseur entre les deux postes.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Index</th>
+              <th class="num k1">UV-K1</th>
+              <th class="num k10 sep">UV-K10 Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>0</td><td class="num">1456</td><td class="num sep">1500</td></tr>
+            <tr><td>1</td><td class="num">2025</td><td class="num sep">2240</td></tr>
+            <tr><td>2</td><td class="num">2178</td><td class="num sep">2373</td></tr>
+            <tr><td>3 (diviseur)</td><td class="num">2210</td><td class="num sep">2468</td></tr>
+            <tr><td>4</td><td class="num">2328</td><td class="num sep">2602</td></tr>
+            <tr><td>5</td><td class="num">2600</td><td class="num sep">2800</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Puissance TX par bande</h2>
+      <p>Points DAC Low / Mid / High. Valeurs de biais, non comparables en watts : le PA du K10 (LDMOS) est recalé en pourcentage dans le firmware, contrairement au K1.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Bande</th>
+              <th>Fréquence</th>
+              <th class="center k1">UV-K1 (L / M / H)</th>
+              <th class="center k10 sep">UV-K10 Pro (L / M / H)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">0</td><td>50 MHz</td><td class="center">50 / 100 / 140</td><td class="center sep">30 / 60 / 90</td></tr>
+            <tr><td class="center">1</td><td>108 MHz</td><td class="center">50 / 100 / 140</td><td class="center sep">30 / 60 / 90</td></tr>
+            <tr><td class="center">2</td><td>137 MHz (2 m)</td><td class="center">95 / 105 / 145</td><td class="center sep">75 / 85 / 154</td></tr>
+            <tr><td class="center">3</td><td>174 MHz</td><td class="center">50 / 100 / 140</td><td class="center sep">30 / 60 / 90</td></tr>
+            <tr><td class="center">4</td><td>350 MHz</td><td class="center">90 / 100 / 150</td><td class="center sep">30 / 50 / 70</td></tr>
+            <tr><td class="center">5</td><td>400 MHz (70 cm)</td><td class="center">90 / 100 / 145</td><td class="center sep">63 / 94 / 145</td></tr>
+            <tr><td class="center">6</td><td>470 MHz</td><td class="center">50 / 100 / 140</td><td class="center sep">30 / 60 / 90</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Micro</h2>
+      <p>Table de sensibilité micro, 5 niveaux.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Niveau</th>
+              <th class="num k1">UV-K1</th>
+              <th class="num k10 sep">UV-K10 Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">1</td><td class="num">8</td><td class="num sep">5</td></tr>
+            <tr><td class="center">2</td><td class="num">14</td><td class="num sep">10</td></tr>
+            <tr><td class="center">3</td><td class="num">19</td><td class="num sep">15</td></tr>
+            <tr><td class="center">4</td><td class="num">24</td><td class="num sep">20</td></tr>
+            <tr><td class="center">5</td><td class="num">30</td><td class="num sep">25</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Divers (quartz, gains)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Champ</th>
+              <th class="num k1">UV-K1</th>
+              <th class="num k10 sep">UV-K10 Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Correction quartz BK4819</td><td class="num">-3</td><td class="num sep">-2</td></tr>
+            <tr><td>EEPROM_1F8A</td><td class="num">70</td><td class="num sep">0</td></tr>
+            <tr><td>EEPROM_1F8C</td><td class="num">80</td><td class="num sep">511</td></tr>
+            <tr><td>Gain volume</td><td class="num">44</td><td class="num sep">55</td></tr>
+            <tr><td>Gain DAC</td><td class="num">14</td><td class="num sep">14</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Squelch : différence de format</h2>
+      <p>Le squelch n'est pas comparable valeur a valeur : le stockage diffère entre les deux postes.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspect</th>
+              <th class="k1">UV-K1</th>
+              <th class="k10 sep">UV-K10 Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Adresse</td><td>0x1E00 (UHF) / 0x1E60 (VHF)</td><td class="sep">0x20000 + bande x 24</td></tr>
+            <tr><td>Organisation</td><td>Table par niveau : 6 paramètres x 2 groupes de bande, 1 octet par niveau de squelch</td><td class="sep">7 bandes, 6 paires (base, pas) en int8 ; seuil = base + (niveau - 1) x pas</td></tr>
+            <tr><td>Paramètres</td><td>RSSI / bruit / glitch, open et close</td><td class="sep">RSSI / bruit / glitch, open et close</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p><strong>Sources</strong></p>
+      <ul>
+        <li>UV-K1 : dump EEPROM <code>ADRASEC27-QK8260700017086.dat</code> (fenêtre 0x1E00-0x1FFF), poste ADRASEC 27.</li>
+        <li>UV-K10 Pro : dump flash <code>dump-20261201-164431</code> (BY25Q32ES 4 Mo, lecture physique SPI du 01/12/2026).</li>
+        <li>Lecture firmware : portage F4HWN, <code>App/settings.c</code>, <code>App/radio.c</code>, <code>App/radio.h</code> (K10_CAL_SHIFT).</li>
+      </ul>
+      <p>Mis a jour le 2026-12-04. Voir aussi la <a href="../uvk10pro_calibration-map/">carte de calibration UV-K10 Pro</a> et la <a href="../uvk10pro_flash-map/">carte de la flash externe</a>.</p>
+    </footer>
+  </div>
+</body>
+</html>
