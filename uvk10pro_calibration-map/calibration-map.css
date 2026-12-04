@@ -146,3 +146,18 @@ td.center.mono, th.center.mono { font-family: var(--mono); }
 .hexdump .off { color: var(--cal-strong); }
 .hexdump .ann { color: var(--muted); }
 .hexdump .z { color: var(--shared-strong); }
+.hexdump .c-sq   { color: light-dark(#18774e, #61d6a0); }
+.hexdump .c-pw   { color: light-dark(#a85a00, #ffb75e); }
+.hexdump .c-bat  { color: light-dark(#1b64b0, #6eb5ff); }
+.hexdump .c-vox  { color: light-dark(#7851a9, #c79af4); }
+.hexdump .c-mic  { color: light-dark(#b23a6b, #f58cb3); }
+.hexdump .c-zero { color: light-dark(#5b4bc4, #a99cf5); }
+.hexdump .pad    { color: var(--muted); opacity: .5; }
+.hexlegend { margin: 4px 0 0; font-size: 13px; }
+.hexlegend span { font-weight: 700; margin-right: 4px; }
+.hexlegend .c-sq   { color: light-dark(#18774e, #61d6a0); }
+.hexlegend .c-pw   { color: light-dark(#a85a00, #ffb75e); }
+.hexlegend .c-bat  { color: light-dark(#1b64b0, #6eb5ff); }
+.hexlegend .c-vox  { color: light-dark(#7851a9, #c79af4); }
+.hexlegend .c-mic  { color: light-dark(#b23a6b, #f58cb3); }
+.hexlegend .c-zero { color: light-dark(#5b4bc4, #a99cf5); }

@@ -238,6 +238,7 @@
     <section class="panel">
       <h2>Dump brut complet du secteur</h2>
       <p>Tout le secteur de calibration, octet par octet, sans rien masquer. Le secteur protégé fait 4 Ko (0x20000-0x20FFF). La région active va de 0x20000 a 0x201FF ; au-dela, tout est a 0xFF (vide) jusqu'a 0x20FFF. La compensation RSSI est hors de ce secteur, a 0x100C0. Annotation de zone a droite de chaque ligne.</p>
+      <p class="hexlegend">Lignes mixtes color-codées : <span class="c-sq">squelch</span> <span class="c-pw">puissance</span> <span class="c-bat">batterie</span> <span class="c-vox">VOX</span> <span class="c-mic">micro</span> <span class="c-zero">bloc zéro</span>. Le remplissage 0xFF est grisé.</p>
 <pre class="hexdump"><span class="off">100c0</span>  8417 b400 0000 0000 0000 0000 0001 0900  <span class="ann">RSSI (hors secteur, compensation)</span>
 
 <span class="off">20000</span>  5403 5103 32fe 34fe 28fe 2afe 1e00 fbff  <span class="ann">squelch</span>
@@ -250,21 +251,21 @@
 <span class="off">20070</span>  af00 ffff ffff ffff 5a02 5702 2dfe 30fe  <span class="ann">squelch</span>
 <span class="off">20080</span>  28fe 2afe 1e00 fbff ac00 ffff ffff ffff  <span class="ann">squelch</span>
 <span class="off">20090</span>  5403 5103 2dfe 30fe 28fe 2afe 2300 fbff  <span class="ann">squelch</span>
-<span class="off">200a0</span>  a000 ffff ffff ffff 1e1e 1e3c 3c3c 5a5a  <span class="ann">squelch | puissance TX</span>
+<span class="off">200a0</span>  <span class="c-sq">a000 ffff ffff ffff</span> <span class="c-pw">1e1e 1e3c 3c3c 5a5a</span>  <span class="ann"><span class="c-sq">squelch</span> | <span class="c-pw">puissance TX</span></span>
 <span class="off">200b0</span>  5a00 ffff ffff ffff 1e1e 1e3c 3c3c 5a5a  <span class="ann">puissance TX</span>
 <span class="off">200c0</span>  5a00 ffff ffff ffff 4b49 4b55 5951 9a9a  <span class="ann">puissance TX</span>
 <span class="off">200d0</span>  9a00 ffff ffff ffff 1e1e 1e3c 3c3c 5a5a  <span class="ann">puissance TX</span>
 <span class="off">200e0</span>  5a00 ffff ffff ffff 1e1e 1e32 3232 4646  <span class="ann">puissance TX</span>
 <span class="off">200f0</span>  463f ffff ffff ffff 3f44 455e 4e56 9191  <span class="ann">puissance TX</span>
 <span class="off">20100</span>  913f ffff ffff ffff 1e1e 1e3c 3c3c 5a5a  <span class="ann">puissance TX</span>
-<span class="off">20110</span>  5a3f ffff ffff ffff dc05 c008 4509 a409  <span class="ann">puissance TX | batterie</span>
-<span class="off">20120</span>  2a0a f00a ffff ffff 6400 8c00 b400 dc00  <span class="ann">batterie | VOX enable</span>
+<span class="off">20110</span>  <span class="c-pw">5a3f ffff ffff ffff</span> <span class="c-bat">dc05 c008 4509 a409</span>  <span class="ann"><span class="c-pw">puissance TX</span> | <span class="c-bat">batterie</span></span>
+<span class="off">20120</span>  <span class="c-bat">2a0a f00a</span> <span class="pad">ffff ffff</span> <span class="c-vox">6400 8c00 b400 dc00</span>  <span class="ann"><span class="c-bat">batterie</span> | <span class="c-vox">VOX enable</span></span>
 <span class="off">20130</span>  0401 2c01 5401 7c01 a401 cc01 ffff ffff  <span class="ann">VOX enable</span>
 <span class="off">20140</span>  5000 7800 a000 c800 e600 0401 2201 4001  <span class="ann">VOX disable</span>
-<span class="off">20150</span>  5e01 7c01 ffff ffff 050a 0f14 19ff ffff  <span class="ann">VOX disable | micro</span>
+<span class="off">20150</span>  <span class="c-vox">5e01 7c01</span> <span class="pad">ffff ffff</span> <span class="c-mic">050a 0f14 19</span><span class="pad">ff ffff</span>  <span class="ann"><span class="c-vox">VOX disable</span> | <span class="c-mic">micro</span></span>
 <span class="off">20160</span>  feff 0080 ffff 370e ffff ffff ffff ffff  <span class="ann">divers</span>
 <span class="off">20170</span>  ffff ffff ffff ffff ffff ffff ffff ffff  <span class="ann">vide (0xFF)</span>
-<span class="off">20180</span>  ffff ffff ffff ffff 0000 0000 0000 0000  <span class="ann">vide | <span class="z">bloc zéro</span></span>
+<span class="off">20180</span>  <span class="pad">ffff ffff ffff ffff</span> <span class="c-zero">0000 0000 0000 0000</span>  <span class="ann">vide | <span class="c-zero">bloc zéro</span></span>
 <span class="off">20190</span>  0000 0000 0000 0000 0000 0000 0000 0000  <span class="ann"><span class="z">bloc zéro</span></span>
 <span class="off">201a0</span>  0000 0000 0000 0000 0000 0000 0000 0000  <span class="ann"><span class="z">bloc zéro</span></span>
 <span class="off">201b0</span>  0000 0000 0000 0000 0000 0000 0000 0000  <span class="ann"><span class="z">bloc zéro</span></span>
