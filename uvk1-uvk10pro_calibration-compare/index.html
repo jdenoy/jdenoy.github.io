@@ -139,7 +139,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td>Correction quartz BK4819</td><td class="num">-3</td><td class="num sep">-2</td></tr>
+            <tr><td>Transcepteur</td><td class="num">BK4819</td><td class="num sep">BK4829</td></tr>
+            <tr><td>Correction quartz</td><td class="num">-3</td><td class="num sep">-2</td></tr>
             <tr><td>EEPROM_1F8A</td><td class="num">70</td><td class="num sep">0</td></tr>
             <tr><td>EEPROM_1F8C</td><td class="num">80</td><td class="num sep">511</td></tr>
             <tr><td>Gain volume</td><td class="num">44</td><td class="num sep">55</td></tr>
@@ -150,24 +151,97 @@
     </section>
 
     <section class="panel">
-      <h2>Squelch : différence de format</h2>
-      <p>Le squelch n'est pas comparable valeur a valeur : le stockage diffère entre les deux postes.</p>
+      <h2>Squelch</h2>
+      <p>Le squelch coupe l'audio en l'absence de signal. Il repose sur 6 détecteurs : <strong>RSSI</strong> (force du signal), <strong>bruit</strong> et <strong>glitch</strong> (parasites). Chaque détecteur a un seuil <em>open</em> (pour ouvrir le squelch) et un seuil <em>close</em> (pour le refermer) : l'écart entre les deux crée une hystérésis qui évite le battement. Le niveau de squelch (1 a 9) choisit des seuils plus ou moins stricts : le seuil RSSI monte avec le niveau (il faut un signal plus fort pour ouvrir), les seuils bruit et glitch descendent.</p>
+      <p>Les deux postes aboutissent au même type de seuils, mais ne les stockent pas pareil. Le <span class="legend-chip k1"></span>UV-K1 stocke la valeur de chaque seuil pour chaque niveau (table de correspondance), par groupe de bande. Le <span class="legend-chip k10"></span>UV-K10 Pro stocke seulement une base (niveau 1) et un pas par bande, et le firmware calcule le seuil. Niveau 0 = squelch ouvert, avec des valeurs fixes hors table sur les deux.</p>
+
+      <h3>UV-K1 : table par niveau</h3>
+      <p>Adresse 0x1E60 pour les bandes basses (&lt; 174 MHz), 0x1E00 pour les bandes hautes (&ge; 174 MHz). Un octet par niveau de squelch, lu tel quel.</p>
+
+      <p><strong>Bandes basses (&lt; 174 MHz : 50, 108, 137)</strong></p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Aspect</th>
-              <th class="k1">UV-K1</th>
-              <th class="k10 sep">UV-K10 Pro</th>
+              <th class="center">Niveau</th>
+              <th class="center">RSSI open</th>
+              <th class="center">RSSI close</th>
+              <th class="center">Bruit open</th>
+              <th class="center">Bruit close</th>
+              <th class="center">Glitch open</th>
+              <th class="center">Glitch close</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td>Adresse</td><td>0x1E00 (UHF) / 0x1E60 (VHF)</td><td class="sep">0x20000 + bande x 24</td></tr>
-            <tr><td>Organisation</td><td>Table par niveau : 6 paramètres x 2 groupes de bande, 1 octet par niveau de squelch</td><td class="sep">7 bandes, 6 paires (base, pas) en int8 ; seuil = base + (niveau - 1) x pas</td></tr>
-            <tr><td>Paramètres</td><td>RSSI / bruit / glitch, open et close</td><td class="sep">RSSI / bruit / glitch, open et close</td></tr>
+            <tr><td class="center">1</td><td class="center">104</td><td class="center">100</td><td class="center">50</td><td class="center">55</td><td class="center">30</td><td class="center">25</td></tr>
+            <tr><td class="center">2</td><td class="center">107</td><td class="center">103</td><td class="center">45</td><td class="center">50</td><td class="center">20</td><td class="center">15</td></tr>
+            <tr><td class="center">3</td><td class="center">110</td><td class="center">106</td><td class="center">40</td><td class="center">45</td><td class="center">15</td><td class="center">10</td></tr>
+            <tr><td class="center">4</td><td class="center">111</td><td class="center">108</td><td class="center">36</td><td class="center">40</td><td class="center">13</td><td class="center">9</td></tr>
+            <tr><td class="center">5</td><td class="center">114</td><td class="center">110</td><td class="center">33</td><td class="center">37</td><td class="center">12</td><td class="center">8</td></tr>
+            <tr><td class="center">6</td><td class="center">117</td><td class="center">113</td><td class="center">30</td><td class="center">34</td><td class="center">11</td><td class="center">7</td></tr>
+            <tr><td class="center">7</td><td class="center">119</td><td class="center">115</td><td class="center">26</td><td class="center">30</td><td class="center">10</td><td class="center">6</td></tr>
+            <tr><td class="center">8</td><td class="center">121</td><td class="center">118</td><td class="center">23</td><td class="center">27</td><td class="center">9</td><td class="center">5</td></tr>
+            <tr><td class="center">9</td><td class="center">123</td><td class="center">120</td><td class="center">22</td><td class="center">25</td><td class="center">8</td><td class="center">4</td></tr>
           </tbody>
         </table>
       </div>
+
+      <p><strong>Bandes hautes (&ge; 174 MHz : 174, 350, 400, 470)</strong></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Niveau</th>
+              <th class="center">RSSI open</th>
+              <th class="center">RSSI close</th>
+              <th class="center">Bruit open</th>
+              <th class="center">Bruit close</th>
+              <th class="center">Glitch open</th>
+              <th class="center">Glitch close</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">1</td><td class="center">75</td><td class="center">70</td><td class="center">45</td><td class="center">48</td><td class="center">17</td><td class="center">20</td></tr>
+            <tr><td class="center">2</td><td class="center">83</td><td class="center">80</td><td class="center">41</td><td class="center">45</td><td class="center">14</td><td class="center">17</td></tr>
+            <tr><td class="center">3</td><td class="center">86</td><td class="center">83</td><td class="center">38</td><td class="center">41</td><td class="center">11</td><td class="center">14</td></tr>
+            <tr><td class="center">4</td><td class="center">89</td><td class="center">86</td><td class="center">35</td><td class="center">38</td><td class="center">8</td><td class="center">11</td></tr>
+            <tr><td class="center">5</td><td class="center">92</td><td class="center">89</td><td class="center">32</td><td class="center">35</td><td class="center">5</td><td class="center">8</td></tr>
+            <tr><td class="center">6</td><td class="center">95</td><td class="center">92</td><td class="center">29</td><td class="center">32</td><td class="center">5</td><td class="center">3</td></tr>
+            <tr><td class="center">7</td><td class="center">98</td><td class="center">95</td><td class="center">26</td><td class="center">29</td><td class="center">4</td><td class="center">2</td></tr>
+            <tr><td class="center">8</td><td class="center">100</td><td class="center">98</td><td class="center">23</td><td class="center">26</td><td class="center">4</td><td class="center">2</td></tr>
+            <tr><td class="center">9</td><td class="center">102</td><td class="center">100</td><td class="center">20</td><td class="center">23</td><td class="center">4</td><td class="center">2</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>UV-K10 Pro : base + pas</h3>
+      <p>Adresse 0x20000 + bande x 24. Pour chaque bande, 6 paires (base, pas) en int8. Le firmware calcule : <code>seuil = base + (niveau - 1) x pas</code>, bruit plafonné à 127. Format <code>base (pas)</code> ci-dessous.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Bande</th>
+              <th>Fréquence</th>
+              <th class="center">RSSI open</th>
+              <th class="center">RSSI close</th>
+              <th class="center">Bruit open</th>
+              <th class="center">Bruit close</th>
+              <th class="center">Glitch open</th>
+              <th class="center">Glitch close</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="center">0</td><td>50 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">50 (-2)</td><td class="center">52 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">1</td><td>108 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">2</td><td>137 MHz</td><td class="center">95 (+2)</td><td class="center">92 (+2)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">3</td><td>174 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">4</td><td>350 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">5</td><td>400 MHz</td><td class="center">90 (+2)</td><td class="center">87 (+2)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+            <tr><td class="center">6</td><td>470 MHz</td><td class="center">84 (+3)</td><td class="center">81 (+3)</td><td class="center">45 (-2)</td><td class="center">48 (-2)</td><td class="center">42 (-2)</td><td class="center">40 (-2)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><strong>Exemple.</strong> K10 bande 137 MHz, niveau 5 : RSSI open = 95 + (5-1) x 2 = 103 ; bruit open = 45 + 4 x (-2) = 37. Sur le K1, même bande (groupe bandes basses) niveau 5 : RSSI open = 114, lu directement dans la table. Les deux approches produisent un seuil par niveau ; le K1 le stocke, le K10 le calcule.</div>
     </section>
 
     <footer class="page-footer">

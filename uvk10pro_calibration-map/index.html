@@ -86,7 +86,7 @@
               <td class="addr">0x20160</td>
               <td class="center">8 o</td>
               <td><span class="tag cal">Divers</span></td>
-              <td>Correction quartz BK4819, EEPROM_1F8A / 1F8C, gain volume, gain DAC (layout UV-K5 0x1F88).</td>
+              <td>Correction quartz BK4829, EEPROM_1F8A / 1F8C, gain volume, gain DAC (layout UV-K5 0x1F88).</td>
               <td class="addr">settings.c:664</td>
             </tr>
           </tbody>
@@ -97,7 +97,7 @@
 
     <section class="panel">
       <h2>VOX</h2>
-      <p>Seuils VOX par niveau. Le menu « 1 » correspond à VOX_LEVEL 0 (le plus sensible). L'amplitude VOX mesurée (REG_64) est comparée à ces seuils : au-dessus du seuil enable le poste passe en TX, en dessous du seuil disable (après délai) il coupe. Programmés dans le BK4819/BK4829 via REG_46 (enable) et REG_79 (disable).</p>
+      <p>Seuils VOX par niveau. Le menu « 1 » correspond à VOX_LEVEL 0 (le plus sensible). L'amplitude VOX mesurée (REG_64) est comparée à ces seuils : au-dessus du seuil enable le poste passe en TX, en dessous du seuil disable (après délai) il coupe. Programmés dans le BK4829 via REG_46 (enable) et REG_79 (disable).</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -225,7 +225,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td>Correction quartz BK4819</td><td class="num">-2</td><td>Retenue si dans [-1000, 1000].</td></tr>
+            <tr><td>Correction quartz BK4829</td><td class="num">-2</td><td>Retenue si dans [-1000, 1000].</td></tr>
             <tr><td>EEPROM_1F8A</td><td class="num">0</td><td>Masqué sur 9 bits.</td></tr>
             <tr><td>EEPROM_1F8C</td><td class="num">511</td><td>Masqué sur 9 bits.</td></tr>
             <tr><td>Gain volume</td><td class="num">55</td><td>Retenu si &lt; 64, sinon 58.</td></tr>
