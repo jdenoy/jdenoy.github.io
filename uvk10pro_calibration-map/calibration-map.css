@@ -130,3 +130,19 @@ td.center.mono, th.center.mono { font-family: var(--mono); }
 }
 .page-footer code { font-family: var(--mono); }
 .page-footer ul { margin: 6px 0 0; padding-left: 18px; }
+
+.hexdump {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+  padding: 14px 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.hexdump .off { color: var(--cal-strong); }
+.hexdump .ann { color: var(--muted); }
+.hexdump .z { color: var(--shared-strong); }
