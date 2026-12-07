@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>UV-K10 Pro - Processus d'extinction (reverse du firmware d'origine)</title>
+  <link rel="stylesheet" href="power-off-map.css">
+</head>
+<body>
+  <div class="page-shell">
+    <p class="breadcrumb"><a href="../">&larr; References techniques</a> / Quansheng UV-K10 Pro</p>
+
+    <header class="page-header">
+      <p class="eyebrow">Quansheng UV-K10 Pro</p>
+      <h1>Cartographie de l'extinction du poste</h1>
+      <p class="subtitle">Reverse du firmware d'origine (PY32F071, Cortex-M0+) : ce qui se passe exactement quand on tourne le bouton de volume pour eteindre la radio. Decode depuis un dump SWD de la flash interne (<code>firmware_dump.bin</code>) et verifie octet par octet. Sert de reference pour la reimplementation dans le firmware communautaire F4HWN.</p>
+    </header>
+
+    <section class="panel">
+      <h2>Le modele materiel</h2>
+      <p class="lead-in">Le bouton de volume <strong>ne coupe pas l'alimentation du microcontroleur</strong>. Il ne coupe que le <em>rail commute</em> : le buck et le LDO 3,3 V qui alimentent l'ecran LCD, le transceiver BK4829, l'ampli audio, la flash et le GNSS. Le MCU PY32F071, lui, reste alimente par le pack batterie via son propre LDO (plus un condensateur de maintien).</p>
+      <p>Autrement dit, "eteint" n'est pas une coupure de courant : c'est une <strong>mise en veille profonde (mode STOP)</strong> du MCU, qui attend que le bouton soit rallume pour se reveiller et se reinitialiser. Deux signaux renseignent l'etat du bouton :</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Signal</th><th>Broche</th><th>Role</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Capteur bouton</strong></td><td class="mono">PB7</td><td>Entree avec pull-down. <strong>Haut = bouton allume</strong>, bas = bouton coupe. Signal direct et fiable, c'est celui que le firmware utilise.</td></tr>
+            <tr><td><strong>Tension du rail commute</strong></td><td class="mono">PB0 (ADC IN8)</td><td>Avec le bouton coupe, le rail retombe vers 0 V, donc l'ADC lit "presque vide". Ce n'est pas une batterie a plat : sert seulement de repli.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Trois chemins declenchent l'extinction</h2>
+      <p>La routine d'arret du firmware d'origine (fonction <code>FUN_08018864</code>) est appelee depuis trois endroits. Verifie : ce sont les seuls appelants dans la decompilation.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Chemin</th><th class="center">Priorite</th><th>Mecanisme</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Interruption bouton</strong><br><span class="mono" style="font-size:12px">FUN_0801aad8</span></td>
+              <td class="center"><span class="pill off">principal</span></td>
+              <td>Front descendant de PB7 sur l'interruption externe EXTI ligne 7. Le handler confirme par <strong>7 relectures espacees de 500 us</strong>, puis coupe le poste <strong>depuis l'interruption elle-meme</strong> : aucun traitement de la boucle principale ne peut le retarder.</td>
+            </tr>
+            <tr>
+              <td><strong>Verification au boot</strong><br><span class="mono" style="font-size:12px">FUN_080196b8</span></td>
+              <td class="center">boot</td>
+              <td>A l'initialisation, PB7 est lu une fois. S'il est deja bas (bouton coupe pendant un redemarrage), extinction immediate.</td>
+            </tr>
+            <tr>
+              <td><strong>Repli ADC</strong><br><span class="mono" style="font-size:12px">FUN_080055d0 / FUN_0800c9f4</span></td>
+              <td class="center">filet</td>
+              <td>Une lecture ADC brute du rail <code>&lt; 800</code> (environ 2,46 V) declenche aussi l'extinction. Filet de securite au cas ou l'interruption PB7 aurait ete manquee.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>La sequence d'extinction, etape par etape</h2>
+      <p>Fonction <code>FUN_08018864</code>, decodee registre par registre. RCC = <code>0x40021000</code>.</p>
+      <ol class="steps">
+        <li><strong>Couper les alimentations du BK4829.</strong> <span class="meta">REG_33 = <code>0x8000</code> : toutes les sorties GPIO du transceiver a 0, donc GPS_EN et BT_EN retombent. Fait en premier, pendant que le rail qui s'effondre alimente encore le BK4829.</span></li>
+        <li><strong>Garder l'horloge de GPIOB.</strong> <span class="meta"><code>IOPENR |= GPIOBEN</code> : PB7 doit rester lisible pendant toute la veille.</span></li>
+        <li><strong>Couper les horloges puis tenir en reset les peripheriques du rail commute.</strong> <span class="meta">(detail ci-dessous)</span></li>
+        <li><strong>Arreter le SysTick.</strong> <span class="meta"><code>SysTick-&gt;CTRL &amp;= ~ENABLE</code>.</span></li>
+        <li><strong>Relacher GPIOB.</strong> <span class="meta">Les 16 broches passent en entree sans pull, <em>sauf PB7</em> remis en entree pull-down : il ne doit pas flotter, et sa polarite d'eveil doit rester definie.</span></li>
+        <li><strong>Armer le reveil.</strong> <span class="meta">EXTI ligne 7, port B, <strong>front montant</strong> (bouton rallume), configure en <em>evenement</em> (pas en interruption) : aucun handler ne tourne au reveil, les IRQ restent masquees.</span></li>
+        <li><strong>Regler le regulateur pour STOP.</strong> <span class="meta">VOS echelle 4 (0,8 V) + mode regulateur basse consommation (LPR).</span></li>
+        <li><strong>Dormir.</strong> <span class="meta"><code>SLEEPDEEP</code>, puis <code>WFE ; WFE</code> : le premier vide le verrou d'evenement, le second endort reellement le MCU en mode STOP.</span></li>
+        <li><strong>Au reveil : reset complet.</strong> <span class="meta">Front montant de PB7 -&gt; <code>AIRCR = 0x05FA0004</code> (SYSRESETREQ). Le MCU redemarre entierement ; le bootloader revalidera PB7.</span></li>
+      </ol>
+
+      <h3 style="margin-top:18px">Detail de l'etape 3 : horloges coupees et tenues en reset</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Registre</th><th class="mono">Valeur</th><th>Peripheriques</th></tr></thead>
+          <tbody>
+            <tr><td>IOPENR / IOPRSTR</td><td class="mono">0x25</td><td>GPIOA, GPIOC, GPIOF <span class="meta">(GPIOB garde)</span></td></tr>
+            <tr><td>AHBENR / AHBRSTR</td><td class="mono">0x1</td><td>DMA1</td></tr>
+            <tr><td>APBENR1 / APBRSTR1</td><td class="mono">0x20804003</td><td>TIM2, TIM3 (retroeclairage), SPI2 (flash), USB, DAC</td></tr>
+            <tr><td>APBENR2 / APBRSTR2</td><td class="mono">0x00035A00</td><td>ADC, TIM1 (retroeclairage), SPI1 (LCD), USART1 (GNSS), TIM15, TIM16</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">GPIOA, GPIOC et GPIOF repassent a l'etat reset (analogique, haute impedance) : plus rien ne pilote ni ne re-alimente le LCD, le BK4829, la flash ou le GNSS non alimentes. L'USB tombe (l'hote voit la radio se deconnecter). Seuls GPIOB (pour PB7) et le bloc PWR gardent leur horloge.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Le reveil passe par un reset complet</h2>
+      <p>Le MCU ne "reprend pas ou il en etait". Tourner le bouton sur ON genere le front montant sur PB7, ce qui termine le <code>WFE</code> et declenche un reset materiel. C'est le <strong>bootloader</strong> qui reprend la main, et il revalide le bouton a chaque reset :</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Etape</th><th class="mono">Fonction</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Bootloader, au reset</td><td class="mono">FUN_08000afc</td><td>Lit PB7. <strong>Bas -&gt; redort</strong> (jumeau bootloader de la sequence d'arret). Haut -&gt; arme EXTI ligne 7 front descendant, priorite max, et active l'interruption.</td></tr>
+            <tr><td>Bootloader, saut appli</td><td class="mono">FUN_0800092c</td><td>Reinitialise DMA/USART1/USB, masque l'interruption bouton, valide le vecteur a <code>0x08002000</code>, puis saute a l'application.</td></tr>
+            <tr><td>Application, init</td><td class="mono">FUN_080196b8</td><td>PB7 en entree pull-down, relu ; bas -&gt; extinction. Sinon re-arme l'interruption bouton (front descendant, priorite max) que le bootloader avait masquee.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note accent">Il n'y a <strong>aucune porte de sortie par le PTT pendant la veille</strong> : le bootloader lui-meme revalide PB7 a chaque reset. Le mode DFU (flashage) s'obtient en allumant le bouton tout en maintenant le PTT.</p>
+    </section>
+
+    <section class="panel">
+      <h2>L'interruption bouton (anti-rebond)</h2>
+      <p>Handler de l'interruption EXTI4_15 (<code>FUN_0801aad8</code>, confirme dans la table des vecteurs : IRQ7 pointe sur <code>0x0801AAD8</code>).</p>
+      <pre class="codeblock"><span class="cm">// front descendant sur PB7 -&gt; ce handler</span>
+<span class="kw">si</span> (EXTI-&gt;PR &amp; 0x80)              <span class="cm">// ligne 7 en attente</span>
+    EXTI-&gt;PR = 0x80               <span class="cm">// acquitte (write-1-to-clear)</span>
+    <span class="kw">pour</span> n = 0..6:
+        <span class="kw">si</span> PB7 == 1: <span class="kw">return</span>        <span class="cm">// rebond, fausse alerte, on abandonne</span>
+        delai 500 us
+    FUN_08018864()                <span class="cm">// 7 lectures basses confirmees -&gt; extinction</span></pre>
+      <p>Anti-rebond de 7 x 500 us (3,5 ms), extinction declenchee directement dans l'interruption. Un rebond qui se termine bas releve le flag et relance le handler.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Diagramme de flux</h2>
+      <div class="flow">
+        <div class="row">
+          <div class="box"><b>Bouton tourne sur OFF</b><span class="fn">front descendant PB7</span></div>
+        </div>
+        <div class="arrow down">&darr;</div>
+        <div class="row">
+          <div class="box off"><b>Interruption EXTI7</b><span class="fn">FUN_0801aad8 - anti-rebond 7 x 500 us</span></div>
+        </div>
+        <div class="arrow down">&darr;</div>
+        <div class="row">
+          <div class="box off"><b>Extinction</b><span class="fn">FUN_08018864</span>REG_33=0x8000, horloges coupees + reset, GPIOB relache, STOP</div>
+        </div>
+        <div class="arrow down">&darr;&nbsp; veille STOP &nbsp;&darr;</div>
+        <div class="row">
+          <div class="box"><b>Bouton tourne sur ON</b><span class="fn">front montant PB7 -&gt; fin du WFE</span></div>
+        </div>
+        <div class="arrow down">&darr;</div>
+        <div class="row">
+          <div class="box wake"><b>Reset materiel</b><span class="fn">AIRCR = 0x05FA0004</span></div>
+        </div>
+        <div class="arrow down">&darr;</div>
+        <div class="row">
+          <div class="box wake"><b>Bootloader</b><span class="fn">FUN_08000afc</span>relit PB7 : bas -&gt; redort / haut -&gt; saut appli</div>
+          <div class="box wake"><b>Application</b><span class="fn">FUN_080196b8</span>relit PB7, re-arme l'interruption bouton</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Reimplementation dans le firmware F4HWN</h2>
+      <p>Le portage communautaire (commit <code>3998ed63</code>, « Power off the K10 like the stock firmware ») reecrit <code>K10_MainPowerOff()</code> pour coller a cette sequence. Verifie point par point contre le firmware d'origine : <span class="pill ok">fidele</span></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element</th><th>Firmware d'origine</th><th>Portage F4HWN</th></tr></thead>
+          <tbody>
+            <tr><td>Coupure BK4829</td><td class="mono">REG_33 = 0x8000</td><td>identique <span class="meta">(+ reprise de SDA en sortie, precaution en cas de preemption d'un transfert de bus)</span></td></tr>
+            <tr><td>Masques horloges + reset</td><td class="mono">0x25 / 0x20804003 / 0x00035A00</td><td><strong>identiques au bit pres</strong></td></tr>
+            <tr><td>GPIOB relache, PB7 pull-down</td><td>oui</td><td>identique</td></tr>
+            <tr><td>Veille STOP, eveil EXTI7 front montant</td><td>oui</td><td>identique</td></tr>
+            <tr><td>Reveil</td><td>reset inconditionnel</td><td>relit PB7 d'abord <span class="meta">(evite un reset sur eveil parasite)</span></td></tr>
+            <tr><td>Repli de securite</td><td>ADC brut <code>&lt; 800</code></td><td>relecture PB7 debouncee toutes les 500 ms <span class="meta">(capteur direct, plus fidele)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note ok">Conclusion : la reimplementation est fidele au firmware d'origine sur toute la sequence critique, avec deux reprises plus propres (relecture du capteur au reveil, repli sur PB7 plutot que sur l'ADC). Rien a corriger cote extinction.</p>
+    </section>
+
+    <footer class="page-footer">
+      <p>Methode : dump SWD de la flash interne (128 Ko, RDP 0), decompilation Ghidra, verification des valeurs et de la table des vecteurs sur le binaire. Les noms <code>FUN_xxxx</code> sont les adresses des fonctions dans la flash interne (base <code>0x08000000</code>).</p>
+      <ul>
+        <li>Transceiver BK4829, MCU PY32F071C1BT6 (Cortex-M0+), flash SPI externe BY25Q32ES.</li>
+        <li>Capteur bouton PB7, interruption EXTI ligne 7 (IRQ EXTI4_15).</li>
+        <li>Voir aussi : <a href="../uvk10pro_flash-map/">carte de la flash</a>, <a href="../uvk10pro_calibration-map/">carte de calibration</a>.</li>
+      </ul>
+    </footer>
+  </div>
+</body>
+</html>
