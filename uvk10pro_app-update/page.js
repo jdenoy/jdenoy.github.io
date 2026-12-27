@@ -1,8 +1,8 @@
 // Copyright 2026 Johan Denoyer (F4WAT) - https://github.com/jdenoy
 // SPDX-License-Identifier: Apache-2.0
-import { Ble, Client, LinkError, UpdateError, readApp, sleep } from './appupdate.js';
+import { Ble, Client, LinkError, UpdateError, readApp, sleep, toPool } from './appupdate.js?v=2';
 
-const REPO = 'jdenoy/uvk1-5v3-10pro-apps-compiled', BRANCH = 'main', RELINKS = 5;
+const REPO = 'jdenoy/uvk1-5v3-10pro-apps-compiled', RELINKS = 5;
 const $ = id => document.getElementById(id);
 const key = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const kb = n => `${Math.ceil(n / 1024)} KB`;
@@ -37,7 +37,7 @@ function refresh() {
   $('install').disabled = busy || !up || !chosen;
   $('install').hidden = busy;
   $('cancel').hidden = $('work').hidden = !busy;
-  $('file').disabled = busy;
+  $('file').disabled = $('source').disabled = $('search').disabled = busy;
   for (const b of $('list').querySelectorAll('button')) b.disabled = busy;
 }
 
@@ -76,6 +76,7 @@ $('connect').onclick = async () => {
     $('installedbox').hidden = false;
     $('result').textContent = '';
     showChosen();
+    showList();
   } catch (e) {
     note(`! ${e.name} ${e.message}`);
     link.device && link.close();
@@ -108,7 +109,7 @@ async function choose(from, read) {
   $('chosen').textContent = 'Reading the file…';
   refresh();
   try {
-    const bytes = await read();
+    const bytes = toPool(await read());
     if (n !== picks) return;
     chosen = { ...readApp(bytes), bytes, from };
     showChosen();
@@ -119,14 +120,19 @@ async function choose(from, read) {
   refresh();
 }
 
-function chooseUrl(address) {
+function chooseUrl(address, sha256 = '') {
   let url;
   return choose('a link', async () => {
     url = new URL(address, location.href);
     if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('the link must start with https.');
     const r = await fetch(url, { cache: 'no-cache', credentials: 'omit' });
     if (!r.ok) throw new Error(`the server answered ${r.status}.`);
-    return new Uint8Array(await r.arrayBuffer());
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (sha256) {
+      const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (Array.from(sum, b => b.toString(16).padStart(2, '0')).join('') !== sha256) throw new Error('it is not the file its author published. Try again in a few minutes.');
+    }
+    return bytes;
   }).then(() => {
     if (chosen && chosen.from === 'a link') {
       chosen.from = url.host === 'raw.githubusercontent.com' ? `GitHub, ${url.pathname.split('/').slice(1, 3).join('/')}` : url.host;
@@ -143,48 +149,119 @@ $('file').onchange = () => {
   const f = $('file').files[0];
   if (!f) return;
   press(null);
+  picked = '';
   choose(f.name, async () => new Uint8Array(await f.arrayBuffer()));
   $('file').value = '';
 };
 
 const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
+const raw = (repo, path) => `https://raw.githubusercontent.com/${repo}/main/${path.split('/').map(encodeURIComponent).join('/')}`;
 
-async function readList() {
+async function json(url) {
+  const r = await fetch(url, { credentials: 'omit' });
+  if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+  return r.json();
+}
+const tree = async (repo, at) => (await json(`https://api.github.com/repos/${repo}/git/trees/${at}?recursive=1`)).tree;
+
+// Each read() -> [{ name, version, size, url, sha256, about }]: version, sha256
+// and about where the source gives them.
+const SOURCES = {
+  official: {
+    async read() {
+      const repo = 'armel/uv-k10pro-firmware-custom';
+      const files = (await tree(repo, 'main:archive/apps')).map(f => ({ size: f.size, m: /^v(\d+\.\d+\.\d+)\/([^/]+)\.app$/.exec(f.path), path: f.path })).filter(f => f.m);
+      const last = files.reduce((v, f) => newer(f.m[1], v) ? f.m[1] : v, '0');
+      this.note = `Apps of F4HWN ${last} for the UV-K10 Pro. The version shows once you choose one.`;
+      return files.filter(f => f.m[1] === last).map(f => ({ name: spaced(f.m[2]), size: f.size, url: raw(repo, `archive/apps/${f.path}`) }));
+    },
+  },
+  community: {
+    note: 'Shared by their authors, not reviewed by F4HWN. Install only from authors you trust.',
+    async read() {
+      const repo = 'armel/fusion-community', list = await json(raw(repo, 'apps.json'));
+      if (list.format !== 1) throw new Error('its format has changed');
+      return list.apps.filter(a => /^apps\/[a-z0-9]+\/[\w.-]+\/[A-Za-z0-9]+\.app$/.test(a.file) && /^[0-9a-f]{64}$/.test(a.sha256))
+        .map(a => ({ name: a.name, version: a.version, size: a.size, url: raw(repo, a.file), sha256: a.sha256, about: `By ${a.author}. ${a.description}` }));
+    },
+  },
+  jdenoy: {
+    note: 'Latest versions published by F4WAT.',
+    async read() {
+      const last = new Map();
+      for (const f of await tree(REPO, 'main')) {
+        const m = /^apps\/[^/]+\/([^/]+)-v([\w.-]+)\.app$/.exec(f.path);
+        if (m && (!last.has(m[1]) || newer(m[2], last.get(m[1]).version))) last.set(m[1], { name: spaced(m[1]), version: m[2], size: f.size, url: raw(REPO, f.path) });
+      }
+      const own = [...last.values()].find(a => key(a.name) === 'appupdate');
+      if (own) {
+        $('get').href = own.url;
+        $('get').textContent = `Download App Update ${own.version}`;
+      }
+      return [...last.values()];
+    },
+  },
+};
+
+/** The apps of a source, read once. A failure is tried again next time. */
+function listOf(source) {
+  source.apps ??= source.read().then(
+    // App Update cannot replace itself.
+    apps => apps.filter(a => key(a.name) !== 'appupdate').sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })),
+    e => { source.apps = null; throw e; });
+  return source.apps;
+}
+
+let shown = 0, picked = '';
+async function showList() {
+  const n = ++shown, source = SOURCES[$('source').value];
+  let apps;
+  $('listnote').textContent = 'Reading the list of apps…';
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${BRANCH}?recursive=1`);
-    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
-    const last = new Map();
-    for (const f of (await r.json()).tree) {
-      const m = /^apps\/[^/]+\/([^/]+)-v([\w.-]+)\.app$/.exec(f.path);
-      if (!m) continue;
-      const app = { name: m[1].replace(/([a-z])([A-Z])/g, '$1 $2'), version: m[2], size: f.size, path: f.path };
-      if (!last.has(m[1]) || newer(app.version, last.get(m[1]).version)) last.set(m[1], app);
-    }
-    for (const [name, app] of last) {
-      if (key(name) !== 'appupdate') continue;
-      last.delete(name);                  // it cannot replace itself: a download only
-      $('get').href = `https://github.com/${REPO}/raw/${BRANCH}/${app.path}`;
-      $('get').textContent = `Download App Update ${app.version}`;
-    }
-    $('list').replaceChildren(...[...last.values()].map(app => {
-      const li = document.createElement('li'), b = document.createElement('button'), size = document.createElement('span');
-      b.append(`${app.name} ${app.version}`, size);
-      size.className = 'soft';
-      size.textContent = kb(app.size);
-      b.setAttribute('aria-pressed', 'false');
-      b.onclick = () => {
-        press(b);
-        chooseUrl(`https://raw.githubusercontent.com/${REPO}/${BRANCH}/${app.path}`);
-      };
-      li.append(b);
-      return li;
-    }));
-    $('listnote').textContent = last.size ? 'Latest versions published by F4WAT:' : 'No app published yet.';
+    apps = await listOf(source);
   } catch (e) {
+    if (n !== shown) return;
+    $('list').replaceChildren();
     $('listnote').textContent = `The list of apps could not be read (${e.message}). You can still open a file.`;
+    return;
   }
+  if (n !== shown) return;
+  const words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = apps.filter(a => words.every(w => `${a.name} ${a.about ?? ''}`.toLowerCase().includes(w)));
+  $('list').replaceChildren(...found.map(app => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    const title = document.createElement('span'), side = document.createElement('span');
+    const old = client && installed.find(i => key(i.name) === key(app.name));
+    title.textContent = app.version ? `${app.name} ${app.version}` : app.name;
+    if (app.about) {
+      const about = document.createElement('small');
+      about.textContent = app.about;
+      title.append(about);
+    }
+    side.className = 'soft';
+    side.textContent = kb(app.size);
+    if (old) side.append(document.createElement('br'), `has ${old.version}`);
+    b.append(title, side);
+    b.setAttribute('aria-pressed', String(app.url === picked));
+    b.onclick = () => {
+      press(b);
+      picked = app.url;
+      chooseUrl(app.url, app.sha256);
+    };
+    li.append(b);
+    return li;
+  }));
+  $('listnote').textContent = found.length ? source.note : 'No app found.';
   refresh();
 }
+$('source').onchange = () => {
+  $('search').value = '';
+  try { localStorage.setItem('appupdate.source', $('source').value); } catch { /* private window */ }
+  $('list').scrollTop = 0;
+  showList();
+};
+$('search').oninput = showList;
 
 // ---- install
 
@@ -265,7 +342,10 @@ if (!navigator.bluetooth) {
     : 'Bluetooth needs an https address.';
   $('help').open = true;
 }
+try { $('source').value = localStorage.getItem('appupdate.source') ?? 'official'; } catch { /* private window */ }
+if (!$('source').value) $('source').value = 'official';
 refresh();
-readList();
+showList();
+listOf(SOURCES.jdenoy).catch(() => {});   // for the App Update download, on any source
 const link = new URLSearchParams(location.search).get('app');
 if (link) chooseUrl(link);

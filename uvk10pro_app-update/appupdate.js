@@ -37,6 +37,21 @@ function text(bytes) {
   return String.fromCharCode(...bytes.subarray(0, end < 0 ? bytes.length : end));
 }
 
+/** The file as the app pool takes it. An app packed for the fixed slots of the
+ *  older firmwares (header version 1) runs in the pool too: only its header
+ *  changes, as UV Studio does. A paged one does not: it has to be rebuilt. */
+export function toPool(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length <= 64 || text(bytes.subarray(0, 4)) !== 'FAP1' || v.getUint16(4, true) !== 1) return bytes;
+  const flags = v.getUint16(18, true);
+  if (flags & 0x1000 || v.getUint32(8, true) > 4096 || v.getUint16(60, true) > 0xF00) return bytes;
+  const out = bytes.slice(), w = new DataView(out.buffer);
+  w.setUint16(4, 2, true);
+  // "Big slot" (0x2000) meant a record log: 2 log sectors (0x00F0) today.
+  w.setUint16(18, flags & ~0x20F0 | (flags & 0x2000 ? 0x20 : 0), true);
+  return out;
+}
+
 /** What a .app says of itself. Throws when it is not one App Update can take. */
 export function readApp(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

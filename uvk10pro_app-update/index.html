@@ -37,14 +37,20 @@ code { user-select: all; overflow-wrap: anywhere; font-size: .9em; }
 ul li { border-top: 1px solid var(--line); }
 li button { display: flex; justify-content: space-between; gap: 1rem; border: 0; border-radius: 0; padding: .6rem .25rem; font-weight: 400; text-align: left; }
 li button[aria-pressed=true] { font-weight: 700; color: var(--go); }
-li .soft { text-align: right; }
+li .soft { text-align: right; flex: none; }
 .lcd { background: var(--lcd); border-radius: 8px; padding: .75rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 progress { width: 100%; height: 14px; accent-color: var(--go); }
 .bad { color: var(--bad); font-weight: 600; }
 #install, #cancel { margin-top: .75rem; }
 pre { max-height: 14rem; overflow: auto; font-size: .72rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 summary { cursor: pointer; min-height: 32px; }
-select { font: inherit; padding: .3rem; }
+select, input[type=search] { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .3rem; }
+.field { display: grid; grid-template-columns: 6rem 1fr; align-items: center; margin-bottom: .6rem; }
+.field select, .field input { width: 100%; min-height: 44px; padding: .4rem .6rem; }
+#list { max-height: 24rem; overflow-y: auto; border-bottom: 1px solid var(--line); }
+#list:empty { display: none; }
+li button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+li small { display: block; font-weight: 400; color: var(--soft); }
 </style>
 </head>
 <body>
@@ -85,7 +91,14 @@ select { font: inherit; padding: .3rem; }
 
 <section>
 <h2>2. App</h2>
-<p id="listnote" class="soft">Reading the list of apps…</p>
+<label class="field">Apps from
+<select id="source">
+<option value="official">Official (F4HWN)</option>
+<option value="community">Community</option>
+<option value="jdenoy">F4WAT (jdenoy)</option>
+</select></label>
+<label class="field">Search <input id="search" type="search" autocomplete="off"></label>
+<p id="listnote" class="soft" aria-live="polite"></p>
 <ul id="list"></ul>
 <label class="file">Open a .app file<input id="file" type="file"></label>
 </section>
@@ -112,6 +125,6 @@ select { font: inherit; padding: .3rem; }
 
 <p class="soft" style="margin-top:1rem">An app can do anything to your radio, including transmit. Install only apps you trust, and check the name on the radio before you press MENU. The link is not protected: anyone in range can offer a file while App Update is open.</p>
 </main>
-<script type="module" src="page.js"></script>
+<script type="module" src="page.js?v=2"></script>
 </body>
 </html>
