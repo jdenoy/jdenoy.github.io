@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- Copyright 2026 Johan Denoyer (F4WAT) - https://github.com/jdenoy
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' https:; img-src data:">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>App Update for the UV-K10 Pro</title>
+<style>
+:root { --bg: #f3f4f1; --card: #fff; --ink: #1c211d; --soft: #5b655d; --line: #d5dad3; --go: #1f6b45; --on-go: #fff; --bad: #a32a1e; --lcd: #dfe9d3; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141815; --card: #1d231f; --ink: #e6ebe4; --soft: #9da89f; --line: #353e37; --go: #6fcf9b; --on-go: #0d2217; --bad: #ff9a8c; --lcd: #26331f; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+p { margin: 0 0 .75rem; }
+.soft { color: var(--soft); font-size: .9rem; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
+section > :last-child { margin-bottom: 0; }
+button, .file, .button { display: block; width: 100%; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
+button.go { background: var(--go); border-color: var(--go); color: var(--on-go); }
+button:disabled { opacity: .45; cursor: default; }
+a { color: var(--go); }
+.button { color: var(--ink); text-decoration: none; margin-bottom: .75rem; }
+:focus-visible, .file:focus-within { outline: 3px solid var(--go); outline-offset: 2px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+ul { list-style: none; margin: 0 0 .75rem; padding: 0; }
+h3 { font-size: .95rem; margin: .75rem 0 .25rem; }
+ol { margin: 0 0 .75rem; padding-left: 1.4rem; }
+code { user-select: all; overflow-wrap: anywhere; font-size: .9em; }
+#help { margin-top: .75rem; }
+ul li { border-top: 1px solid var(--line); }
+li button { display: flex; justify-content: space-between; gap: 1rem; border: 0; border-radius: 0; padding: .6rem .25rem; font-weight: 400; text-align: left; }
+li button[aria-pressed=true] { font-weight: 700; color: var(--go); }
+li .soft { text-align: right; }
+.lcd { background: var(--lcd); border-radius: 8px; padding: .75rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+progress { width: 100%; height: 14px; accent-color: var(--go); }
+.bad { color: var(--bad); font-weight: 600; }
+#install, #cancel { margin-top: .75rem; }
+pre { max-height: 14rem; overflow: auto; font-size: .72rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+summary { cursor: pointer; min-height: 32px; }
+select { font: inherit; padding: .3rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>App Update</h1>
+<p class="soft">Installs apps on a Quansheng UV-K10 Pro over Bluetooth.</p>
+<p id="unsupported" class="bad" hidden></p>
+
+<section>
+<h2>Before you start</h2>
+<p>The radio needs the App Update app. Install it once, from a computer over USB-C, like any other app. It cannot update itself over Bluetooth.</p>
+<a id="get" class="button" href="https://github.com/jdenoy/uvk1-5v3-10pro-apps-compiled/raw/main/apps/appupdate/AppUpdate-v0.3.app">Download App Update 0.3</a>
+<p class="soft"><a href="https://github.com/jdenoy/uvk1-5v3-10pro-apps-compiled/blob/main/apps/appupdate/README.md">User manual</a>. Bluetooth needs a <a href="https://github.com/armel/uv-k10pro-firmware-custom/releases">F4HWN firmware</a> newer than 8.0.0. With 8.0.0, App Update shows USB-C and this page cannot reach it.</p>
+</section>
+
+<section>
+<h2>1. Radio</h2>
+<p id="radio" aria-live="polite">Open App Update on the radio. It must show BLUETOOTH.</p>
+<p><b>Keep the radio within 1 meter of this device</b> until the app is installed. Farther away, the link can drop.</p>
+<button id="connect" class="go">Connect</button>
+<details id="help"><summary>Bluetooth blocked or not working?</summary>
+<h3 id="brave">Brave</h3>
+<p>Brave turns Bluetooth off for web pages. To turn it on:</p>
+<ol>
+<li>Copy this address into a new tab: <code>brave://flags/#brave-web-bluetooth-api</code></li>
+<li>Set <b>Web Bluetooth API</b> to <b>Enabled</b>.</li>
+<li>Tap <b>Relaunch</b>, then open this page again.</li>
+</ol>
+<h3>Chrome on Android</h3>
+<p>In the Android settings, open Apps, Chrome, Permissions, and allow <b>Nearby devices</b> (<b>Location</b> on Android 11 and older). Bluetooth must be on.</p>
+<h3>On a Mac</h3>
+<p>In System Settings, Privacy &amp; Security, Bluetooth, turn on your browser. Then quit it and open it again.</p>
+<h3>Other browsers</h3>
+<p>Safari, Firefox and browsers on iPhone cannot do this. Use Chrome on Android or on a computer.</p>
+</details>
+<details id="installedbox" hidden><summary id="installedtitle"></summary><ul id="installed"></ul></details>
+</section>
+
+<section>
+<h2>2. App</h2>
+<p id="listnote" class="soft">Reading the list of apps…</p>
+<ul id="list"></ul>
+<label class="file">Open a .app file<input id="file" type="file"></label>
+</section>
+
+<section>
+<h2>3. Install</h2>
+<div id="chosen" class="lcd">No app chosen.</div>
+<button id="install" class="go" disabled>Install</button>
+<div id="work" hidden>
+<p id="step" aria-live="polite" style="margin-top:.75rem"></p>
+<progress id="bar" max="1" value="0" aria-label="Transfer"></progress>
+<p id="count" class="soft"></p>
+</div>
+<button id="cancel" hidden>Stop</button>
+<p id="result" role="status" style="margin-top:.75rem"></p>
+</section>
+
+<section>
+<details><summary>Trace, for debugging</summary>
+<p><label>Bytes per block <select id="block"><option>160</option><option>80</option><option>11</option></select></label></p>
+<button id="copy">Copy the trace</button>
+<pre id="trace"></pre></details>
+</section>
+
+<p class="soft" style="margin-top:1rem">An app can do anything to your radio, including transmit. Install only apps you trust, and check the name on the radio before you press MENU. The link is not protected: anyone in range can offer a file while App Update is open.</p>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
