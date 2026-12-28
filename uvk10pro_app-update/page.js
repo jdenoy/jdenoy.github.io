@@ -1,13 +1,13 @@
 // Copyright 2026 Johan Denoyer (F4WAT) - https://github.com/jdenoy
 // SPDX-License-Identifier: Apache-2.0
-import { Ble, Client, LinkError, UpdateError, readApp, sleep, toPool } from './appupdate.js?v=2';
+import { Ble, Client, LinkError, SilentError, UpdateError, newer, readApp, sleep, toPool } from './appupdate.js?v=4';
 
 const REPO = 'jdenoy/uvk1-5v3-10pro-apps-compiled', RELINKS = 5;
 const $ = id => document.getElementById(id);
 const key = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const kb = n => `${Math.ceil(n / 1024)} KB`;
 
-let ble = null, client = null, installed = [], chosen = null, busy = false, picks = 0;
+let ble = null, client = null, installed = [], radioVersion = '', queue = [], busy = false;
 
 // ---- trace
 
@@ -34,19 +34,25 @@ function refresh() {
   const up = Boolean(client && ble?.up);
   $('connect').hidden = $('help').hidden = up;
   $('connect').disabled = busy || !navigator.bluetooth;
-  $('install').disabled = busy || !up || !chosen;
+  $('install').disabled = busy || !up || !ready().length || queue.some(q => q.state === 'reading');
+  $('install').textContent = ready().length > 1 ? `Install ${ready().length} apps` : 'Install';
   $('install').hidden = busy;
   $('cancel').hidden = $('work').hidden = !busy;
+  $('refresh').disabled = busy || refreshing;
   $('file').disabled = $('source').disabled = $('search').disabled = busy;
-  for (const b of $('list').querySelectorAll('button')) b.disabled = busy;
+  for (const b of document.querySelectorAll('#list button, #updates button, #chosen button, #all')) b.disabled = busy;
 }
 
 function lost() {
   if (busy) return;                       // install() connects again by itself
   client = null;
   $('radio').textContent = 'Not connected. Open App Update on the radio again to go on.';
-  $('installedbox').hidden = true;
+  $('installedbox').hidden = $('check').hidden = true;
   refresh();
+}
+
+function showRadio(info) {
+  $('radio').textContent = `Connected. App Update ${info.version}, ${info.freePages * 4} KB free.`;
 }
 
 $('connect').onclick = async () => {
@@ -66,17 +72,13 @@ $('connect').onclick = async () => {
     client = c;
     client.data = info.data;
     ble.onlost = lost;
-    $('radio').textContent = `Connected. App Update ${info.version}, ${info.freePages * 4} KB free.`;
-    $('installedtitle').textContent = `${installed.length} apps installed`;
-    $('installed').replaceChildren(...installed.map(a => {
-      const li = document.createElement('li');
-      li.textContent = `${a.name} ${a.version}`;
-      return li;
-    }));
+    showRadio(info);
+    radioVersion = info.version;
     $('installedbox').hidden = false;
     $('result').textContent = '';
-    showChosen();
+    showQueue();
     showList();
+    checkVersions();
   } catch (e) {
     note(`! ${e.name} ${e.message}`);
     link.device && link.close();
@@ -92,38 +94,181 @@ $('connect').onclick = async () => {
   refresh();
 };
 
-// ---- app
+// ---- versions
 
-function showChosen() {
-  if (!chosen) return;
-  const old = installed.find(a => a.name === chosen.name);
-  $('chosen').textContent = `${chosen.name} ${chosen.version}, ${kb(chosen.size)}` +
-    `${old && client ? `. Replaces ${old.version}` : ''}. From ${chosen.from}.`;
+/** The latest version of an app of a source. The official list does not give
+ *  it: it is read in the file. */
+async function latest(app) {
+  if (!app.version) {
+    const r = await fetch(app.url, { cache: 'no-cache', credentials: 'omit' });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    app.version = readApp(toPool(new Uint8Array(await r.arrayBuffer()))).version;
+  }
+  return app.version;
 }
 
-/** read() -> bytes. Only the last choice counts. */
-async function choose(from, read) {
-  const n = ++picks;
-  chosen = null;
-  $('result').textContent = '';
-  $('chosen').textContent = 'Reading the file…';
-  refresh();
-  try {
-    const bytes = toPool(await read());
-    if (n !== picks) return;
-    chosen = { ...readApp(bytes), bytes, from };
-    showChosen();
-  } catch (e) {
-    if (n !== picks) return;
-    $('chosen').textContent = `Cannot use this file: ${e.message}`;
+function row(name, side, old = false) {
+  const li = document.createElement('li'), s = document.createElement('span');
+  li.className = 'row';
+  s.className = old ? 'soft old' : 'soft';
+  s.textContent = side;
+  li.append(name, s);
+  return li;
+}
+
+/** Compares the apps of the radio with every source, and tells which are old.
+ *  What could not be compared is said too: it may be old. */
+let checks = 0;
+async function checkVersions() {
+  const n = ++checks, unread = [], old = [], rows = [];
+  let unknown = 0, unlisted = 0, self = null;
+  $('check').hidden = false;
+  $('versions').className = '';
+  $('versions').textContent = 'Checking the versions of the apps…';
+  $('updates').replaceChildren();
+  $('unsure').textContent = '';
+  $('all').hidden = true;
+  $('selfold').hidden = true;
+  $('installedtitle').textContent = `${installed.length} apps installed`;
+  $('installed').replaceChildren(...installed.map(a => row(`${a.name} ${a.version}`, '')));
+
+  const published = (await Promise.all(Object.values(SOURCES).map(async source => {
+    try {
+      const apps = await listOf(source);
+      if (source.stale) unread.push(source.title);
+      return apps.map(app => ({ app, source }));
+    } catch {
+      unread.push(source.title);
+      return [];
+    }
+  }))).flat();
+  const states = await Promise.all(installed.map(async a => {
+    if (key(a.name) === 'appupdate') return ownLatest ? { version: ownLatest, self: true } : {};
+    const found = published.filter(p => key(p.app.name) === key(a.name));
+    // The radio does not tell who made an app: with two of the same name, no guess.
+    if (found.length !== 1) return found.length ? { why: 'in several lists' } : unread.length ? {} : { why: 'not in the lists' };
+    try {
+      return { ...found[0], version: await latest(found[0].app) };
+    } catch {
+      return {};
+    }
+  }));
+  if (n !== checks || !client) return;
+
+  installed.forEach((a, i) => {
+    const { version, why, app, source } = states[i];
+    const late = Boolean(version) && newer(version, a.version);
+    let side = why ?? 'not checked';
+    if (why) unlisted++;
+    else if (!version) unknown++;
+    else if (late) {
+      side = `${version} available`;
+      if (app) old.push({ a, app, source, version });
+    } else side = newer(a.version, version) ? `published: ${version}` : 'latest';
+    rows.push(row(`${a.name} ${a.version}`, side, late));
+  });
+  $('installed').replaceChildren(...rows);
+
+  if (ownLatest) self = newer(ownLatest, radioVersion);
+  $('selfold').hidden = !self;
+  $('selftext').textContent = `App Update ${radioVersion} is on the radio, the latest is ${ownLatest}. It cannot update itself: install it from a computer over USB-C. `;
+  $('selfget').href = $('get').href;
+  $('selfget').textContent = `Download App Update ${ownLatest}`;
+
+  $('updates').replaceChildren(...old.map(({ a, app, source, version }) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    const title = document.createElement('span'), from = document.createElement('small'), side = document.createElement('span');
+    from.textContent = `${a.version} on the radio. From: ${source.title}`;
+    title.append(`${a.name} ${version}`, from);
+    side.className = 'get';
+    side.textContent = 'Update';
+    b.append(title, side);
+    b.dataset.url = app.url;
+    b.onclick = () => toggle(app);
+    li.append(b);
+    return li;
+  }));
+  $('all').hidden = old.length < 2;
+  $('all').onclick = () => {
+    for (const { app } of old) if (!queued(app.url)) chooseUrl(app.url, app.sha256);
+    $('chosen').scrollIntoView({ block: 'center' });
+  };
+  const count = old.length, say = [];
+  $('versions').className = count ? 'old' : '';
+  $('versions').textContent = count ? `${count} ${count === 1 ? 'app has' : 'apps have'} a newer version:`
+    : unknown || self || unread.length || !ownLatest ? '' : unlisted ? 'The apps found in the lists are the latest versions.' : 'All apps are the latest versions.';
+  $('versions').hidden = !$('versions').textContent;
+  if (unlisted) say.push(`${unlisted} could not be compared: see the apps installed.`);
+  if (unknown || unread.length || !ownLatest) say.push(`Some versions could not be checked${unread.length ? ` (no answer: ${unread.join(', ')})` : ''}. Refresh the lists later.`);
+  $('unsure').textContent = say.join(' ');
+  showList();
+}
+
+// ---- the apps to install, in order
+
+// state: reading, bad (not usable), ready, next (its turn comes), sending,
+// failed (can be tried again), done.
+const ready = () => queue.filter(q => q.state === 'ready' || q.state === 'failed');
+const queued = url => queue.find(q => q.url === url && q.state !== 'done');
+
+function showQueue() {
+  $('chosen').replaceChildren(...queue.map(q => {
+    const li = document.createElement('li'), t = document.createElement('span'), x = document.createElement('button');
+    const old = client && installed.find(a => a.name === q.name);
+    t.textContent = !q.bytes ? q.label
+      : `${q.name} ${q.version}, ${kb(q.size)}${old && q.state !== 'done' ? `. Replaces ${old.version}` : ''}. From ${q.from}.`;
+    const say = { reading: 'Reading the file…', bad: `Cannot use this file: ${q.why}`, next: 'Waiting for its turn', sending: 'Installing…',
+      failed: `Not installed. ${q.why}`, done: 'Installed' }[q.state];
+    if (say) {
+      const s = document.createElement('small');
+      s.textContent = say;
+      if (q.state === 'bad' || q.state === 'failed') s.className = 'bad';
+      t.append(s);
+    }
+    x.textContent = '×';
+    x.setAttribute('aria-label', `Remove ${q.name ?? q.label}`);
+    x.onclick = () => remove(q);
+    li.append(t, x);
+    return li;
+  }));
+  if (!queue.length) $('chosen').textContent = 'No app chosen.';
+  for (const b of document.querySelectorAll('#list button, #updates button')) {
+    const on = Boolean(queued(b.dataset.url));
+    b.setAttribute('aria-pressed', String(on));
+    const get = b.querySelector('.get');
+    if (get) get.textContent = on ? 'Added' : 'Update';
   }
   refresh();
 }
 
+function remove(q) {
+  queue = queue.filter(o => o !== q);
+  showQueue();
+}
+
+/** Adds an app at the end. read() -> bytes. */
+async function add(label, from, url, read) {
+  const q = { label, from, url, state: 'reading' };
+  queue = [...queue.filter(o => o.state !== 'done'), q];
+  $('result').textContent = '';
+  showQueue();
+  try {
+    const bytes = toPool(await read());
+    Object.assign(q, readApp(bytes), { bytes, state: 'ready' });
+    // The radio keeps one app of a name: the last one chosen.
+    if (queue.includes(q)) queue = queue.filter(o => o === q || o.name !== q.name);
+  } catch (e) {
+    Object.assign(q, { state: 'bad', why: e.message });
+  }
+  showQueue();
+}
+
 function chooseUrl(address, sha256 = '') {
   let url;
-  return choose('a link', async () => {
-    url = new URL(address, location.href);
+  try { url = new URL(address, location.href); } catch { /* told by read() */ }
+  const from = url?.host === 'raw.githubusercontent.com' ? `GitHub, ${url.pathname.split('/').slice(1, 3).join('/')}` : url?.host;
+  return add(decodeURIComponentSafe(url?.pathname.split('/').pop() || address), from, address, async () => {
+    if (!url) throw new Error('the link is not valid.');
     if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('the link must start with https.');
     const r = await fetch(url, { cache: 'no-cache', credentials: 'omit' });
     if (!r.ok) throw new Error(`the server answered ${r.status}.`);
@@ -133,33 +278,30 @@ function chooseUrl(address, sha256 = '') {
       if (Array.from(sum, b => b.toString(16).padStart(2, '0')).join('') !== sha256) throw new Error('it is not the file its author published. Try again in a few minutes.');
     }
     return bytes;
-  }).then(() => {
-    if (chosen && chosen.from === 'a link') {
-      chosen.from = url.host === 'raw.githubusercontent.com' ? `GitHub, ${url.pathname.split('/').slice(1, 3).join('/')}` : url.host;
-      showChosen();
-    }
   });
 }
+function decodeURIComponentSafe(s) {
+  try { return decodeURIComponent(s); } catch { return s; }
+}
 
-function press(button) {
-  for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+function toggle(app) {
+  const q = queued(app.url);
+  if (q) remove(q);
+  else chooseUrl(app.url, app.sha256);
 }
 
 $('file').onchange = () => {
-  const f = $('file').files[0];
-  if (!f) return;
-  press(null);
-  picked = '';
-  choose(f.name, async () => new Uint8Array(await f.arrayBuffer()));
+  for (const f of $('file').files) add(f.name, f.name, null, async () => new Uint8Array(await f.arrayBuffer()));
   $('file').value = '';
 };
 
-const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+// ---- the lists
+
 const spaced = s => s.replace(/([a-z])([A-Z])/g, '$1 $2');
 const raw = (repo, path) => `https://raw.githubusercontent.com/${repo}/main/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 async function json(url) {
-  const r = await fetch(url, { credentials: 'omit' });
+  const r = await fetch(url, { cache: 'no-cache', credentials: 'omit' });
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
   return r.json();
 }
@@ -167,17 +309,22 @@ const tree = async (repo, at) => (await json(`https://api.github.com/repos/${rep
 
 // Each read() -> [{ name, version, size, url, sha256, about }]: version, sha256
 // and about where the source gives them.
+// broadcastradio.app is the one official file not named after its app.
+const NAMES = { broadcastradio: 'FM/AM Radio' };
+let ownLatest = '';       // App Update's own
 const SOURCES = {
   official: {
+    title: 'Official (F4HWN)',
     async read() {
       const repo = 'armel/uv-k10pro-firmware-custom';
       const files = (await tree(repo, 'main:archive/apps')).map(f => ({ size: f.size, m: /^v(\d+\.\d+\.\d+)\/([^/]+)\.app$/.exec(f.path), path: f.path })).filter(f => f.m);
       const last = files.reduce((v, f) => newer(f.m[1], v) ? f.m[1] : v, '0');
       this.note = `Apps of F4HWN ${last} for the UV-K10 Pro. The version shows once you choose one.`;
-      return files.filter(f => f.m[1] === last).map(f => ({ name: spaced(f.m[2]), size: f.size, url: raw(repo, `archive/apps/${f.path}`) }));
+      return files.filter(f => f.m[1] === last).map(f => ({ name: NAMES[f.m[2]] ?? spaced(f.m[2]), size: f.size, url: raw(repo, `archive/apps/${f.path}`) }));
     },
   },
   community: {
+    title: 'Community',
     note: 'Shared by their authors, not reviewed by F4HWN. Install only from authors you trust.',
     async read() {
       const repo = 'armel/fusion-community', list = await json(raw(repo, 'apps.json'));
@@ -187,6 +334,7 @@ const SOURCES = {
     },
   },
   jdenoy: {
+    title: 'F4WAT (jdenoy)',
     note: 'Latest versions published by F4WAT.',
     async read() {
       const last = new Map();
@@ -196,6 +344,7 @@ const SOURCES = {
       }
       const own = [...last.values()].find(a => key(a.name) === 'appupdate');
       if (own) {
+        ownLatest = own.version;
         $('get').href = own.url;
         $('get').textContent = `Download App Update ${own.version}`;
       }
@@ -208,12 +357,38 @@ const SOURCES = {
 function listOf(source) {
   source.apps ??= source.read().then(
     // App Update cannot replace itself.
-    apps => apps.filter(a => key(a.name) !== 'appupdate').sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })),
+    apps => {
+      source.at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return apps.filter(a => key(a.name) !== 'appupdate').sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    },
     e => { source.apps = null; throw e; });
   return source.apps;
 }
 
-let shown = 0, picked = '';
+/** Reads every source again. One that does not answer keeps its last list. */
+let refreshing = false;
+$('refresh').onclick = async () => {
+  refreshing = true;
+  $('refresh').textContent = 'Refreshing…';
+  refresh();
+  await Promise.all(Object.values(SOURCES).map(async source => {
+    const last = source.apps;
+    source.apps = null;
+    source.stale = false;
+    try {
+      await listOf(source);
+    } catch {
+      source.apps = last;
+      source.stale = Boolean(last);
+    }
+  }));
+  refreshing = false;
+  $('refresh').textContent = 'Refresh the lists';
+  if (client && !busy) checkVersions();
+  showList();
+};
+
+let shown = 0;
 async function showList() {
   const n = ++shown, source = SOURCES[$('source').value];
   let apps;
@@ -241,19 +416,20 @@ async function showList() {
     }
     side.className = 'soft';
     side.textContent = kb(app.size);
-    if (old) side.append(document.createElement('br'), `has ${old.version}`);
+    if (old) {
+      const has = document.createElement('span'), late = app.version && newer(app.version, old.version);
+      has.textContent = `has ${old.version}${late ? ', old' : ''}`;
+      if (late) has.className = 'old';
+      side.append(document.createElement('br'), has);
+    }
     b.append(title, side);
-    b.setAttribute('aria-pressed', String(app.url === picked));
-    b.onclick = () => {
-      press(b);
-      picked = app.url;
-      chooseUrl(app.url, app.sha256);
-    };
+    b.dataset.url = app.url;
+    b.onclick = () => toggle(app);
     li.append(b);
     return li;
   }));
-  $('listnote').textContent = found.length ? source.note : 'No app found.';
-  refresh();
+  $('listnote').textContent = `${source.stale ? 'No answer from GitHub, this is the last list read. ' : ''}${found.length ? source.note : 'No app found.'} Read at ${source.at}.`;
+  showQueue();
 }
 $('source').onchange = () => {
   $('search').value = '';
@@ -281,55 +457,86 @@ $('cancel').onclick = () => {
   $('step').textContent = 'Stopping…';
 };
 
-$('install').onclick = async () => {
-  const app = chosen;
+/** Sends one app, over new links when one is lost. */
+async function send(app, turn) {
   let begun = 0, from = 0;
+  $('bar').value = 0;
+  $('count').textContent = '';
+  $('step').textContent = `${turn}Offering ${app.name} to the radio…`;
+  note(`! install ${app.name} ${app.version}, ${app.size} bytes, block ${client.block}`);
+  for (let left = RELINKS; ; left--) {
+    try {
+      if (!ble.up) await ble.connect();
+      await client.install(app.bytes, {
+        waiting: () => { $('step').textContent = `${turn}Check that the radio shows ${app.name} ${app.version}, then press MENU on it.`; },
+        progress: (done, total) => {
+          if (!begun) { begun = performance.now(); from = done; }
+          const s = (performance.now() - begun) / 1000, rate = (done - from) / s;
+          $('bar').value = done / total;
+          if (!client.stop) $('step').textContent = turn + (done < total ? `Sending ${app.name}. Keep this page open and the radio within 1 meter.` : 'The radio is checking the file…');
+          $('count').textContent = `${Math.floor(done * 100 / total)} %, ${kb(done)} of ${kb(total)}` +
+            (s > 3 && rate > 0 && done < total ? `, about ${Math.ceil((total - done) / rate)} s left` : '');
+        },
+      });
+      break;
+    } catch (e) {
+      if (e instanceof UpdateError || !left || client.stop) throw e;
+      $('step').textContent = `${turn}Link lost. Connecting again…`;
+      await sleep(1000);
+    }
+  }
+  const s = (performance.now() - begun) / 1000;
+  note(`! installed in ${s.toFixed(1)} s, ${Math.round((app.size - 64 - from) / s)} bytes/s`);
+}
+
+$('install').onclick = async () => {
+  const todo = ready();
+  let done = 0, failed = 0, ended = '';
   busy = true;
   client.stop = false;
   client.block = Math.min(Number($('block').value), client.data);
   $('cancel').disabled = false;
-  $('result').textContent = $('count').textContent = '';
-  $('result').className = '';
-  $('bar').value = 0;
-  $('step').textContent = 'Offering the app to the radio…';
-  refresh();
+  $('result').textContent = '';
+  for (const q of todo) q.state = 'next';
   awake(true);
-  note(`! install ${app.name} ${app.version}, ${app.size} bytes, block ${client.block}`);
-  try {
-    for (let left = RELINKS; ; left--) {
-      try {
-        if (!ble.up) await ble.connect();
-        await client.install(app.bytes, {
-          waiting: () => { $('step').textContent = `Check that the radio shows ${app.name} ${app.version}, then press MENU on it.`; },
-          progress: (done, total) => {
-            if (!begun) { begun = performance.now(); from = done; }
-            const s = (performance.now() - begun) / 1000, rate = (done - from) / s;
-            $('bar').value = done / total;
-            if (!client.stop) $('step').textContent = done < total ? 'Sending. Keep this page open and the radio within 1 meter.' : 'The radio is checking the file…';
-            $('count').textContent = `${Math.floor(done * 100 / total)} %, ${kb(done)} of ${kb(total)}` +
-              (s > 3 && rate > 0 && done < total ? `, about ${Math.ceil((total - done) / rate)} s left` : '');
-          },
-        });
-        break;
-      } catch (e) {
-        if (e instanceof UpdateError || !left || client.stop) throw e;
-        $('step').textContent = 'Link lost. Connecting again…';
-        await sleep(1000);
+  for (const [i, q] of todo.entries()) {
+    q.state = 'sending';
+    showQueue();
+    try {
+      await send(q, todo.length > 1 ? `${i + 1} of ${todo.length}. ` : '');
+      q.state = 'done';
+      done++;
+      installed = [...installed.filter(a => a.name !== q.name), { name: q.name, version: q.version }];
+      if (client.stop && i < todo.length - 1) ended = 'Stopped.';
+    } catch (e) {
+      note(`! ${e.name} ${e.message}`);
+      q.state = 'ready';
+      // The radio refused this app: the next ones may do. Without a radio, or
+      // once stopped here, the others stay in the list.
+      if (client.stop) ended = 'Stopped.';
+      else if (e instanceof SilentError) ended = 'The radio does not answer.';
+      else if (!(e instanceof UpdateError)) ended = 'The link was lost. Connect and press Install again: it goes on from where it stopped.';
+      else {
+        Object.assign(q, { state: 'failed', why: e.message });
+        failed++;
       }
     }
-    const s = (performance.now() - begun) / 1000;
-    note(`! installed in ${s.toFixed(1)} s, ${Math.round((app.size - 64 - from) / s)} bytes/s`);
-    $('result').textContent = `${app.name} ${app.version} is installed. Press EXIT on the radio to restart it.`;
-  } catch (e) {
-    note(`! ${e.name} ${e.message}`);
-    $('result').className = 'bad';
-    $('result').textContent = e instanceof UpdateError ? `Not installed. ${e.message}`
-      : 'Not installed: the link was lost. Connect and install the same app again, it goes on from where it stopped.';
+    if (ended) break;
+  }
+  for (const q of todo) if (q.state === 'next') q.state = 'ready';
+  const apps = n => `${n} ${n === 1 ? 'app' : 'apps'}`;
+  $('result').className = ended || failed ? 'bad' : '';
+  $('result').textContent = [ended, done && `${apps(done)} installed.`, failed && `${apps(failed)} not installed, see above.`,
+    ended && todo.length > done + failed && `${apps(todo.length - done - failed)} left to install.`,
+    done && !ended && 'You can install more apps now.', done && (!ended || ble.up) && 'When you have finished, press EXIT on the radio to restart it.'].filter(Boolean).join(' ');
+  if (done && ble.up) {
+    try { showRadio(await client.info()); } catch { /* the free space stays as it was */ }
   }
   busy = false;
   awake(false);
   if (!ble.up) lost();
-  refresh();
+  if (done && client) checkVersions();
+  showQueue();
   note('! end');
 };
 
@@ -344,8 +551,8 @@ if (!navigator.bluetooth) {
 }
 try { $('source').value = localStorage.getItem('appupdate.source') ?? 'official'; } catch { /* private window */ }
 if (!$('source').value) $('source').value = 'official';
-refresh();
+$('build').textContent = `Page version ${new URL(import.meta.url).searchParams.get('v')}.`;
+showQueue();
 showList();
 listOf(SOURCES.jdenoy).catch(() => {});   // for the App Update download, on any source
-const link = new URLSearchParams(location.search).get('app');
-if (link) chooseUrl(link);
+for (const link of new URLSearchParams(location.search).getAll('app')) chooseUrl(link);

@@ -9,9 +9,23 @@ const ERRORS = ['', 'This is not an app file.', 'This app was made for another f
   'Stopped.', 'The file arrived damaged. Send it again.', 'The radio could not write its memory.'];
 
 export class UpdateError extends Error {}   // the radio's refusal, or its silence
+export class SilentError extends UpdateError {}
 export class LinkError extends Error {}     // the link is down: a new one can go on
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Is version a later than b? 0.10 is after 0.9, 1.0 is 1.0.0, and 1.0-BETA is
+ *  before 1.0. */
+export function newer(a, b) {
+  const [x, y] = [a, b].map(v => /^v?([\d.]*)(.*)$/i.exec(v.trim()));
+  const [m, n] = [x, y].map(v => v[1].split('.').map(Number));
+  for (let i = 0; i < Math.max(m.length, n.length); i++) {
+    const d = (m[i] ?? 0) - (n[i] ?? 0);
+    if (d) return d > 0;
+  }
+  if (!x[2] || !y[2]) return !x[2] && Boolean(y[2]);
+  return x[2].localeCompare(y[2], 'en', { numeric: true }) > 0;
+}
 
 /** CRC-16/X-25. */
 export function crc(data) {
@@ -100,7 +114,7 @@ export class Client {
         for (let f; (f = this.parse());) if (f[0] === answer.charCodeAt(0)) return f.subarray(1);
       }
     }
-    throw new UpdateError('The radio does not answer.');
+    throw new SilentError('The radio does not answer.');
   }
 
   async status(kind = 'P', payload = [], timeout = this.timeout) {

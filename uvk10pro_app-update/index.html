@@ -10,8 +10,8 @@
 <link rel="icon" href="data:,">
 <title>App Update for the UV-K10 Pro</title>
 <style>
-:root { --bg: #f3f4f1; --card: #fff; --ink: #1c211d; --soft: #5b655d; --line: #d5dad3; --go: #1f6b45; --on-go: #fff; --bad: #a32a1e; --lcd: #dfe9d3; }
-@media (prefers-color-scheme: dark) { :root { --bg: #141815; --card: #1d231f; --ink: #e6ebe4; --soft: #9da89f; --line: #353e37; --go: #6fcf9b; --on-go: #0d2217; --bad: #ff9a8c; --lcd: #26331f; } }
+:root { --bg: #f3f4f1; --card: #fff; --ink: #1c211d; --soft: #5b655d; --line: #d5dad3; --go: #1f6b45; --on-go: #fff; --bad: #a32a1e; --old: #a04f00; --lcd: #dfe9d3; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141815; --card: #1d231f; --ink: #e6ebe4; --soft: #9da89f; --line: #353e37; --go: #6fcf9b; --on-go: #0d2217; --bad: #ff9a8c; --old: #ffb454; --lcd: #26331f; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
@@ -41,6 +41,7 @@ li .soft { text-align: right; flex: none; }
 .lcd { background: var(--lcd); border-radius: 8px; padding: .75rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 progress { width: 100%; height: 14px; accent-color: var(--go); }
 .bad { color: var(--bad); font-weight: 600; }
+.old { color: var(--old); font-weight: 700; }
 #install, #cancel { margin-top: .75rem; }
 pre { max-height: 14rem; overflow: auto; font-size: .72rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 summary { cursor: pointer; min-height: 32px; }
@@ -48,7 +49,19 @@ select, input[type=search] { font: inherit; color: inherit; background: var(--ca
 .field { display: grid; grid-template-columns: 6rem 1fr; align-items: center; margin-bottom: .6rem; }
 .field select, .field input { width: 100%; min-height: 44px; padding: .4rem .6rem; }
 #list { max-height: 24rem; overflow-y: auto; border-bottom: 1px solid var(--line); }
-#list:empty { display: none; }
+#list:empty, #updates:empty, #unsure:empty { display: none; }
+#list button { position: relative; padding-left: 2.2rem; }
+#list button::before { content: ""; position: absolute; left: .3rem; top: .8rem; width: 1.2rem; height: 1.2rem; border: 2px solid var(--soft); border-radius: 4px; font-size: .95rem; line-height: 1rem; text-align: center; }
+#list button[aria-pressed=true]::before { content: "✓"; background: var(--go); border-color: var(--go); color: var(--on-go); }
+#chosen { margin-bottom: 0; }
+#chosen li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .3rem 0; }
+#chosen li:first-child { border-top: 0; }
+#chosen li > span { min-width: 0; }
+#chosen button { flex: none; justify-content: center; width: 44px; min-height: 44px; font-size: 1.3rem; }
+#chosen small.bad { color: var(--bad); font-weight: 600; }
+#all, #refresh { margin-bottom: .75rem; }
+.get { color: var(--go); font-weight: 700; flex: none; }
+.row { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .25rem; }
 li button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 li small { display: block; font-weight: 400; color: var(--soft); }
 </style>
@@ -69,7 +82,7 @@ li small { display: block; font-weight: 400; color: var(--soft); }
 <section>
 <h2>1. Radio</h2>
 <p id="radio" aria-live="polite">Open App Update on the radio. It must show BLUETOOTH.</p>
-<p><b>Keep the radio within 1 meter of this device</b> until the app is installed. Farther away, the link can drop.</p>
+<p><b>Keep the radio within 1 meter of this device</b> until the apps are installed. Farther away, the link can drop.</p>
 <button id="connect" class="go">Connect</button>
 <details id="help"><summary>Bluetooth blocked or not working?</summary>
 <h3 id="brave">Brave</h3>
@@ -86,11 +99,19 @@ li small { display: block; font-weight: 400; color: var(--soft); }
 <h3>Other browsers</h3>
 <p>Safari, Firefox and browsers on iPhone cannot do this. Use Chrome on Android or on a computer.</p>
 </details>
+<div id="check" hidden>
+<p id="selfold" class="old" hidden><span id="selftext"></span><a id="selfget"></a></p>
+<p id="versions" aria-live="polite" hidden></p>
+<ul id="updates"></ul>
+<button id="all" hidden>Update all</button>
+<p id="unsure" class="soft"></p>
+</div>
 <details id="installedbox" hidden><summary id="installedtitle"></summary><ul id="installed"></ul></details>
 </section>
 
 <section>
-<h2>2. App</h2>
+<h2>2. Apps</h2>
+<p><b>Tick all the apps you want</b>, from any source, then press Install once.</p>
 <label class="field">Apps from
 <select id="source">
 <option value="official">Official (F4HWN)</option>
@@ -100,12 +121,14 @@ li small { display: block; font-weight: 400; color: var(--soft); }
 <label class="field">Search <input id="search" type="search" autocomplete="off"></label>
 <p id="listnote" class="soft" aria-live="polite"></p>
 <ul id="list"></ul>
-<label class="file">Open a .app file<input id="file" type="file"></label>
+<button id="refresh">Refresh the lists</button>
+<label class="file">Open .app files<input id="file" type="file" multiple></label>
 </section>
 
 <section>
 <h2>3. Install</h2>
-<div id="chosen" class="lcd">No app chosen.</div>
+<p class="soft">The apps are sent one after the other. Press MENU on the radio for each one.</p>
+<ul id="chosen" class="lcd">No app chosen.</ul>
 <button id="install" class="go" disabled>Install</button>
 <div id="work" hidden>
 <p id="step" aria-live="polite" style="margin-top:.75rem"></p>
@@ -124,7 +147,8 @@ li small { display: block; font-weight: 400; color: var(--soft); }
 </section>
 
 <p class="soft" style="margin-top:1rem">An app can do anything to your radio, including transmit. Install only apps you trust, and check the name on the radio before you press MENU. The link is not protected: anyone in range can offer a file while App Update is open.</p>
+<p id="build" class="soft"></p>
 </main>
-<script type="module" src="page.js?v=2"></script>
+<script type="module" src="page.js?v=4"></script>
 </body>
 </html>
