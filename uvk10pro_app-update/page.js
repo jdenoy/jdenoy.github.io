@@ -1,6 +1,6 @@
 // Copyright 2026 Johan Denoyer (F4WAT) - https://github.com/jdenoy
 // SPDX-License-Identifier: Apache-2.0
-import { Ble, Client, LinkError, SilentError, UpdateError, newer, readApp, sleep, toPool } from './appupdate.js?v=4';
+import { Ble, Client, LinkError, SilentError, UpdateError, newer, readApp, sleep, toPool } from './appupdate.js?v=5';
 
 const REPO = 'jdenoy/uvk1-5v3-10pro-apps-compiled', RELINKS = 5;
 const $ = id => document.getElementById(id);
@@ -307,6 +307,14 @@ async function json(url) {
 }
 const tree = async (repo, at) => (await json(`https://api.github.com/repos/${repo}/git/trees/${at}?recursive=1`)).tree;
 
+/** The apps.json of a repository, format 1: the latest version of each app. */
+async function manifest(repo) {
+  const list = await json(raw(repo, 'apps.json'));
+  if (list.format !== 1) throw new Error('its format has changed');
+  return list.apps.filter(a => /^apps\/[a-z0-9]+\/([\w.-]+\/)?[\w.-]+\.app$/.test(a.file) && /^[0-9a-f]{64}$/.test(a.sha256))
+    .map(a => ({ name: a.name, version: a.version, size: a.size, url: raw(repo, a.file), sha256: a.sha256, author: a.author, about: a.description }));
+}
+
 // Each read() -> [{ name, version, size, url, sha256, about }]: version, sha256
 // and about where the source gives them.
 // broadcastradio.app is the one official file not named after its app.
@@ -326,29 +334,19 @@ const SOURCES = {
   community: {
     title: 'Community',
     note: 'Shared by their authors, not reviewed by F4HWN. Install only from authors you trust.',
-    async read() {
-      const repo = 'armel/fusion-community', list = await json(raw(repo, 'apps.json'));
-      if (list.format !== 1) throw new Error('its format has changed');
-      return list.apps.filter(a => /^apps\/[a-z0-9]+\/[\w.-]+\/[A-Za-z0-9]+\.app$/.test(a.file) && /^[0-9a-f]{64}$/.test(a.sha256))
-        .map(a => ({ name: a.name, version: a.version, size: a.size, url: raw(repo, a.file), sha256: a.sha256, about: `By ${a.author}. ${a.description}` }));
-    },
+    read: async () => (await manifest('armel/fusion-community')).map(a => ({ ...a, about: `By ${a.author}. ${a.about}` })),
   },
   jdenoy: {
     title: 'F4WAT (jdenoy)',
     note: 'Latest versions published by F4WAT.',
     async read() {
-      const last = new Map();
-      for (const f of await tree(REPO, 'main')) {
-        const m = /^apps\/[^/]+\/([^/]+)-v([\w.-]+)\.app$/.exec(f.path);
-        if (m && (!last.has(m[1]) || newer(m[2], last.get(m[1]).version))) last.set(m[1], { name: spaced(m[1]), version: m[2], size: f.size, url: raw(REPO, f.path) });
-      }
-      const own = [...last.values()].find(a => key(a.name) === 'appupdate');
+      const apps = await manifest(REPO), own = apps.find(a => key(a.name) === 'appupdate');
       if (own) {
         ownLatest = own.version;
         $('get').href = own.url;
         $('get').textContent = `Download App Update ${own.version}`;
       }
-      return [...last.values()];
+      return apps;
     },
   },
 };
